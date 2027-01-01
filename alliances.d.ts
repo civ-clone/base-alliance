@@ -1,4 +1,4 @@
-import { AllianceNoteRegistry } from './AllianceNote';
+import { AllianceNote, AllianceNoteRegistry } from './AllianceNote';
 import Dependencies from '@civ-clone/base-diplomacy/lib/Dependencies';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
@@ -80,6 +80,19 @@ export declare class Alliances {
    *  what it asked for doesn't have it.
    */
   answer(player: Player, from: Player, accept: boolean): boolean;
+  /** Everyone `player` has met who could have allies. */
+  known(player: Player): Player[];
+  /** Whether `player` has asked `other`, a person, for an alliance, and has had no answer yet. */
+  hasAsked(player: Player, other: Player): boolean;
+  /** What `player` has to answer: alliances offered and calls to war, those that still stand. */
+  toAnswer(player: Player): AllianceNote[];
+  /** How many more of its player's turns there are to answer `note` in, this one included. */
+  turnsToAnswer(note: AllianceNote): number;
+  /**
+   * `player`'s answer to `note`: an alliance is made or turned down, and a call to war is gone to, or refused, which ends
+   *  the alliance there and then. Whether it was theirs to answer.
+   */
+  reply(player: Player, note: AllianceNote, accept: boolean): boolean;
   /** `player` ends its alliance with `other`, openly: they stay at peace, and nobody holds it against them. */
   leave(player: Player, other: Player): void;
   /**

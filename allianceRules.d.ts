@@ -2,6 +2,7 @@ import { Alliances } from './alliances';
 import Rule from '@civ-clone/core-rule/Rule';
 /** The ids of the rules `allianceRules` makes. */
 export declare const allianceRuleIds: (id: string) => {
+  actions: string;
   attack: string;
   betrayal: string;
   captured: string;

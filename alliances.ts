@@ -237,6 +237,62 @@ export class Alliances {
     return true;
   }
 
+  /** Everyone `player` has met who could have allies. */
+  known(player: Player): Player[] {
+    return this._others(player).filter(
+      (other) => this._may(other) && haveMet(this._dependencies, player, other)
+    );
+  }
+
+  /** Whether `player` has asked `other`, a person, for an alliance, and has had no answer yet. */
+  hasAsked(player: Player, other: Player): boolean {
+    return this._offer(player, other) !== undefined;
+  }
+
+  /** What `player` has to answer: alliances offered and calls to war, those that still stand. */
+  toAnswer(player: Player): AllianceNote[] {
+    return [
+      ...this.notes()
+        .of('call')
+        .filter((call) => call.to() === player && this._isOn(call)),
+      ...this.notes()
+        .of('offer')
+        .filter((offer) => offer.to() === player && this._stands(offer)),
+    ];
+  }
+
+  /** How many more of its player's turns there are to answer `note` in, this one included. */
+  turnsToAnswer(note: AllianceNote): number {
+    const { offered, waits } = this.numbers;
+
+    return Math.max(
+      1,
+      note.turn() +
+        (note.kind() === 'call' ? waits : offered) -
+        this._game.turn.value()
+    );
+  }
+
+  /**
+   * `player`'s answer to `note`: an alliance is made or turned down, and a call to war is gone to, or refused, which ends
+   *  the alliance there and then. Whether it was theirs to answer.
+   */
+  reply(player: Player, note: AllianceNote, accept: boolean): boolean {
+    if (!this.toAnswer(player).includes(note)) {
+      return false;
+    }
+
+    if (note.kind() === 'offer') {
+      this.answer(player, note.from(), accept);
+    } else if (accept) {
+      this._join(player, note.from(), note.against()!);
+    } else {
+      this.leave(note.from(), player);
+    }
+
+    return true;
+  }
+
   /** `player` ends its alliance with `other`, openly: they stay at peace, and nobody holds it against them. */
   leave(player: Player, other: Player): void {
     if (!this.allied(player, other)) {

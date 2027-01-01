@@ -1,3 +1,10 @@
+import {
+  AnswerAlliance,
+  LeaveAlliance,
+  ProposeAlliance,
+} from './PlayerActions';
+import PlayerAction from '@civ-clone/core-player/PlayerAction';
+import PlayerActionRule from '@civ-clone/core-player/Rules/Action';
 import Alliance from '@civ-clone/base-diplomacy-declaration-alliance/Alliance';
 import { Alliances } from './alliances';
 import Captured from '@civ-clone/core-city/Rules/Captured';
@@ -27,6 +34,7 @@ import { isDroppingShamPeace } from '@civ-clone/base-diplomacy/lib/shamPeace';
 
 /** The ids of the rules `allianceRules` makes. */
 export const allianceRuleIds = (id: string) => ({
+  actions: `${id}:player/action/alliances`,
   attack: `${id}:diplomacy/expired/allies`,
   betrayal: `${id}:diplomacy/expired/betrayal`,
   captured: `${id}:city/captured/allies`,
@@ -167,6 +175,24 @@ export const allianceRules = (alliances: Alliances, id: string): Rule[] => {
           alliances.manage(player);
         }
       })
+    ),
+    // What a person may do: a computer player's are seen to as its turn starts.
+    new PlayerActionRule(
+      ids.actions,
+      new Criterion((player: Player): boolean => automatic?.(player) !== true),
+      new Effect((player: Player): PlayerAction[] => [
+        ...alliances
+          .toAnswer(player)
+          .map((note) => new AnswerAlliance(player, note)),
+        ...(alliances
+          .known(player)
+          .some((other) => alliances.canAlly(player, other))
+          ? [new ProposeAlliance(player)]
+          : []),
+        ...(alliances.alliesOf(player).length > 0
+          ? [new LeaveAlliance(player)]
+          : []),
+      ])
     ),
     new Defeated(
       ids.forget,

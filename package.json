@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/base-alliance",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Alliances for civ-clone that mean something: allies who come to each other’s defence, computer players who ally against a common threat, and a price for betrayal. Rules to register for a game that wants them: importing it registers nothing.",
   "main": "index.js",
   "types": "index.d.ts",

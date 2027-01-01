@@ -52,9 +52,14 @@ computer player who no longer wants what it asked for doesn't have it, and one w
 
 ## For a UI
 
-`alliesOf(player)` and `notes()`, which holds the offers and calls that wait for a person. The engine emits
-`alliance:made`, `ended`, `offered`, `called`, `joined-war` and `betrayed`, each with who did it and then the other. The
-last of a call or a war joined is who it is against.
+- **What a person may do** is three player actions: `ProposeAlliance` and `LeaveAlliance`, each one action for everybody
+  (`propose` and `leave`), and an `AnswerAlliance` for each offer or call that waits for them (`reply`). Refusing a call
+  ends the alliance at once.
+- **What they are told** is `allianceReport(alliances, player)`: how everyone they have met stands with them and with the
+  others, whether a computer player would have an alliance, and what waits for an answer. It is plain data.
+
+The engine emits `alliance:made`, `ended`, `offered`, `called`, `joined-war` and `betrayed`, each with who did it and then
+the other. The last of a call or a war joined is who it is against.
 
 ## Building and testing
 
