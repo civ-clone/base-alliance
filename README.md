@@ -1,0 +1,60 @@
+# base-alliance
+
+Alliances for [civ-clone](https://github.com/civ-clone) that mean something: allies come to each other's defence,
+computer players ally against a common threat, and a betrayal is remembered. For scenarios first
+(civ-clone/web-renderer#2545), but nothing here is about one period. Importing it registers nothing.
+
+The alliance itself is the `Alliance` of base-diplomacy, which implies a peace. Civilization III's own are another thing:
+agreements against one enemy, for so many turns.
+
+## Using it
+
+```ts
+const alliances = new Alliances(game, diplomacyDependencies(game), {
+  automatic: (player) => isComputer(player),
+  mayAlly: (player) => !isBarbarian(player),
+});
+
+game.classes.register(AllianceNote);
+game.rules.register(...allianceRules(alliances, 'three-kingdoms'));
+```
+
+Every number is in `NUMBERS`, and `numbers` changes any of them. They are first guesses. Each rule has an id
+(`allianceRuleIds`), to disable or replace it by.
+
+## How it works
+
+**When an ally is attacked** the others go to war with the attacker: a computer player at once, and a person when they
+answer the call (`join`). A person who hasn't after 3 turns loses the ally. A war is noticed whether it is declared or
+starts with a surprise attack. Nobody comes to the help of an ally who started it, and one who is an ally of both sides
+leaves the attacker and fights neither.
+
+**An ally who attacks an ally has betrayed them.** For 30 turns no computer player would be their ally, and those who are
+leave them. The `Betrayed` rule is for a game to add a cost of its own.
+
+**An alliance ends openly** with `leave`, which keeps the peace and nobody minds. Use that and not base-diplomacy's
+`cancelAlliance`, which these rules can't tell from a betrayal.
+
+## Computer players
+
+One would ally with another (`wouldAlly`) when the two are at war with the same player, or somebody is at least 1.3 times
+as strong as either; as long as neither has an ally, and the two wouldn't have more than 65% of everyone's strength. Once
+that is no longer so, it may leave. Two computer players who are allies don't negotiate, which is where they'd go to war.
+
+`propose(by, to)` asks: a computer player answers at once, and a person with `answer`, within 5 turns.
+
+## For a UI
+
+`alliesOf(player)` and `notes()`, which holds the offers and calls that wait for a person. The engine emits
+`alliance:made`, `ended`, `offered`, `called`, `joined-war` and `betrayed`, each with who did it and then the other. The
+last of a call or a war joined is who it is against.
+
+## Building and testing
+
+```bash
+pnpm install --ignore-scripts
+npm run build
+npm test
+```
+
+The compiled `.js`, `.d.ts` and `.js.map` files are committed beside each `.ts`.
