@@ -38,12 +38,14 @@
     "@civ-clone/base-diplomacy": "^0.1.18",
     "@civ-clone/base-diplomacy-declaration-alliance": "^0.1.0",
     "@civ-clone/base-diplomacy-declaration-peace": "^0.1.0",
+    "@civ-clone/core-city": "^0.1.31",
     "@civ-clone/core-data-object": "^0.1.20",
     "@civ-clone/core-diplomacy": "^0.1.11",
     "@civ-clone/core-game": "^0.1.20",
     "@civ-clone/core-player": "^0.1.10",
     "@civ-clone/core-registry": "^0.1.6",
     "@civ-clone/core-rule": "^0.1.15",
+    "@civ-clone/core-unit": "^0.1.43",
     "@civ-clone/library-diplomacy": "^0.1.11"
   },
   "devDependencies": {

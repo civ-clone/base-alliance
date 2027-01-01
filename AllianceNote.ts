@@ -7,8 +7,10 @@ import { defineExtension } from '@civ-clone/core-game/Extension';
  * - `offer`: `from` has asked `to`, a person, for an alliance, and waits for an answer.
  * - `call`: `from` has called on `to`, a person, to join its war with `against`.
  * - `betrayal`: `from` went to war with `to`, its ally.
+ * - `refusal`: `to`, a person, turned down an alliance with `from`, or never answered.
+ * - `war`: `from` started the war it has with `to`, or `to` joined one that `from` started.
  */
-export type NoteKind = 'offer' | 'call' | 'betrayal';
+export type NoteKind = 'offer' | 'call' | 'betrayal' | 'refusal' | 'war';
 
 /** Something between two players that an alliance leaves to be answered, or remembered. */
 export class AllianceNote extends DataObject {

@@ -19,6 +19,8 @@ export type AllianceNumbers = {
   remembered: number;
   /** For how many turns an offer stands. */
   offered: number;
+  /** For how many turns a person who wouldn't have an alliance isn't asked for it again by the same player. */
+  refused: number;
   /** How many turns a person has to answer an ally's call, before the ally takes it that they won't. */
   waits: number;
 };
@@ -72,32 +74,48 @@ export declare class Alliances {
    *  with `answer`, or `null` when it can't be asked. Two people who have asked each other have made one.
    */
   propose(by: Player, to: Player): 'made' | 'refused' | 'asked' | null;
-  /** `player`'s answer to an alliance `from` offered. Whether they are allies now. */
+  /**
+   * `player`'s answer to an alliance `from` offered. Whether they are allies now: a computer player who no longer wants
+   *  what it asked for doesn't have it.
+   */
   answer(player: Player, from: Player, accept: boolean): boolean;
   /** `player` ends its alliance with `other`, openly: they stay at peace, and nobody holds it against them. */
   leave(player: Player, other: Player): void;
   /**
    * `by` has gone to war with `victim`, whose allies come to its defence: a computer player at once, unless it is
-   *  `by`'s ally too, when it leaves that alliance and fights neither. A person is called on (`join`). Asked again for
-   *  the same war, it does nothing more.
+   *  `by`'s ally too, when it leaves that alliance and fights neither. A person is called on (`join`).
+   *
+   * Who started the war is remembered for as long as it lasts, so the same war told of again, by a declaration after
+   *  the blow or by whoever was struck first, does nothing more. Nor does one against a player who started a war
+   *  that is still on, by somebody at peace with whoever they started it with: they have brought that on themselves.
    */
   attacked(by: Player, victim: Player): void;
+  /** `by` has broken a peace with `victim` by attacking it. Any war they had before that peace was another one. */
+  brokePeace(by: Player, victim: Player): void;
+  /** The two have fought, `by` attacking: where no treaty stood between them, that is how a war is seen to start. */
+  fought(by: Player, victim: Player): void;
   /** `player` answers its ally `ally`'s call to war. Whether there was one, and it went. */
   join(player: Player, ally: Player): boolean;
   /** `by` has ended its alliance with `ally` by attacking it. */
   betray(by: Player, ally: Player): void;
   /**
    * What `player`'s turn starts with: what has gone unanswered too long, or is long past, is dropped. An ally whose
-   *  call `player` hasn't answered leaves them.
+   *  call `player` hasn't answered leaves them. Nor does `player` only pretend to keep the peace with an ally.
    */
   tidy(player: Player): void;
   /** A computer player's turn: it asks for an alliance it wants, and leaves one it no longer does. */
   manage(player: Player): void;
-  /** A player is out of the game. */
+  /** A player is out of the game. Whoever betrayed them is still known for it. */
   forget(player: Player): void;
   private _make;
   private _call;
   private _join;
+  private _stands;
+  private _refused;
+  private _mean;
+  private _war;
+  private _remember;
+  private _startedOne;
   private _offer;
   private _forgetBetween;
   private _automatic;

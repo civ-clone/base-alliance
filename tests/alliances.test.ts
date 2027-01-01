@@ -1,5 +1,9 @@
 import { Betrayed } from '..';
-import { declareWar } from '@civ-clone/base-diplomacy/lib/declareWar';
+import {
+  declareWar,
+  makeAlliance,
+  makePeace,
+} from '@civ-clone/base-diplomacy/lib/declareWar';
 import setUp, { automatic, powers, reload } from './lib/setUp';
 import Effect from '@civ-clone/core-rule/Effect';
 import Game from '@civ-clone/core-game/Game';
@@ -10,6 +14,11 @@ import {
   TreatyLevel,
   treatyLevel,
 } from '@civ-clone/base-diplomacy/lib/treatyLevel';
+import ShamPeace from '@civ-clone/library-diplomacy/Declarations/ShamPeace';
+import Defeated from '@civ-clone/core-player/Rules/Defeated';
+import Never from '@civ-clone/core-diplomacy/Expiries/Never';
+import UnitDefeated from '@civ-clone/core-unit/Rules/Defeated';
+import { dropShamPeace } from '@civ-clone/base-diplomacy/lib/shamPeace';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { expect } from 'chai';
 
@@ -23,6 +32,21 @@ const startTurn = (game: Game, player: Player): void =>
         (one): one is Peace => one instanceof Peace && (one as Peace).active()
       )
       .forEach((peace) => peace.expire(by));
+
+// A battle, `by` attacking and losing it.
+const fight = (game: Game, by: Player, other: Player): void => {
+    const [attacker, defender] = [by, other].map((player) => ({
+      player: () => player,
+    }));
+
+    game.rules.process(UnitDefeated as any, attacker, defender, {
+      unit: () => attacker,
+    });
+  },
+  pretend = (game: Game, by: Player, other: Player): void =>
+    game.interactions.register(
+      new ShamPeace(by, other, new Never(), game.rules)
+    );
 
 describe('alliances', (): void => {
   it('should be made by computer players against one much stronger than either', (): void => {
@@ -145,7 +169,104 @@ describe('alliances', (): void => {
       declareWar(again.dependencies, again.wei, again.shu);
       expect(again.alliances.join(again.wu, again.shu)).to.equal(true);
       expect(again.alliances.atWar(again.wu, again.wei)).to.equal(true);
-      expect(again.alliances.notes().entries()).to.deep.equal([]);
+      expect(again.alliances.notes().of('call')).to.have.length(0);
+    });
+
+    it('should give nothing away of a peace quietly dropped, until the blow', (): void => {
+      const { game, alliances, dependencies, told, wei, shu, wu } = allies();
+
+      pretend(game, wei, shu);
+      dropShamPeace(dependencies, wei, () => 0, 1);
+      expect(alliances.atWar(wei, shu)).to.equal(true);
+      expect(told).to.deep.equal([]);
+      fight(game, wei, shu);
+      expect(told).to.deep.equal(['joined-war Wu Shu Wei']);
+      fight(game, shu, wei);
+      fight(game, wei, wu);
+      expect(told).to.have.length(1);
+    });
+
+    it('should be whoever struck first’s, whoever declares it', (): void => {
+      const { game, alliances, dependencies, told, wei, shu, wu } = allies();
+
+      surprise(game, shu, wei);
+      declareWar(dependencies, wei, shu);
+      fight(game, wei, shu);
+      expect(told).to.deep.equal([]);
+      expect(alliances.atWar(wu, wei)).to.equal(false);
+
+      // Another war is another matter.
+      makePeace(dependencies, wei, shu);
+      declareWar(dependencies, wei, shu);
+      expect(told).to.deep.equal(['joined-war Wu Shu Wei']);
+    });
+
+    it('should not bring allies in against who joins it on the other side', (): void => {
+      const { game, alliances, dependencies, told, wei, shu, wu, hebei } =
+        allies();
+
+      declareWar(dependencies, shu, wei);
+      // As a deal to join a war carries it out.
+      surprise(game, hebei, shu);
+      fight(game, hebei, shu);
+      fight(game, shu, hebei);
+      expect(told).to.deep.equal([]);
+      expect(alliances.atWar(wu, hebei)).to.equal(false);
+    });
+
+    it('should see an ally of both sides out of it, declared or not', (): void => {
+      [declareWar, null].forEach((declared): void => {
+        const { game, alliances, dependencies, told, wei, shu, wu } = allies();
+
+        makeAlliance(dependencies, wei, wu);
+
+        if (declared) {
+          declared(dependencies, wei, shu);
+        } else {
+          surprise(game, wei, shu);
+          fight(game, wei, shu);
+        }
+
+        expect(told).to.deep.equal(['ended Wu Wei']);
+        expect(alliances.atWar(wu, wei)).to.equal(false);
+        expect(alliances.allied(wu, shu)).to.equal(true);
+      });
+    });
+
+    it('should not come of what either meant before they were allies', (): void => {
+      const { game, alliances, dependencies, told, wei, shu, wu } = setUp();
+
+      pretend(game, shu, wu);
+      powers.set(wei.id(), 30);
+      alliances.propose(shu, wu);
+      dropShamPeace(dependencies, shu, () => 0, 1);
+      // And what one means since is put right as its turn starts.
+      pretend(game, shu, wu);
+      startTurn(game, shu);
+      dropShamPeace(dependencies, shu, () => 0, 1);
+      expect(told).to.deep.equal(['made Shu Wu']);
+      expect(alliances.allied(shu, wu)).to.equal(true);
+    });
+
+    it('should be remembered of a traitor whose ally is gone, and nothing else', (): void => {
+      const { game, alliances, dependencies, wei, shu, wu } = allies();
+
+      declareWar(dependencies, shu, wu);
+      game.rules.process(Defeated, wu, shu);
+      expect(alliances.hasBetrayed(shu)).to.equal(true);
+      expect(
+        alliances
+          .notes()
+          .entries()
+          .map((note) => note.kind())
+      ).to.deep.equal(['betrayal']);
+
+      const loaded = reload(game),
+        [, shu2] = loaded.game.players.entries();
+
+      expect(loaded.alliances.hasBetrayed(shu2)).to.equal(true);
+      game.rules.process(Defeated, shu, wei);
+      expect(alliances.notes().entries()).to.deep.equal([]);
     });
 
     it('should be a betrayal between allies, which is remembered a while', (): void => {
@@ -208,6 +329,40 @@ describe('alliances', (): void => {
 
     startTurn(game, wu);
     expect(alliances.answer(wu, shu, true), 'lapsed').to.equal(false);
+  });
+
+  it('should not be had of a computer player who has thought better of it', (): void => {
+    const { alliances, dependencies, wei, shu, wu, hebei } = setUp();
+
+    automatic.delete(wu.id());
+    powers.set(wei.id(), 30);
+    alliances.propose(shu, wu);
+    alliances.propose(hebei, wu);
+    expect(alliances.answer(wu, shu, true)).to.equal(true);
+    declareWar(dependencies, wu, shu);
+    expect(alliances.answer(wu, hebei, true), 'a traitor').to.equal(false);
+    expect(alliances.propose(wu, hebei), 'asked back').to.equal('refused');
+  });
+
+  it('should not be asked for again and again', (): void => {
+    const { game, alliances, told, wei, shu, wu, hebei } = setUp();
+
+    [wu, hebei, wei].forEach((player) => automatic.delete(player.id()));
+    powers.set(wei.id(), 30);
+    powers.set(wu.id(), 12);
+    startTurn(game, shu);
+    expect(told).to.deep.equal(['offered Shu Wu']);
+    alliances.answer(wu, shu, false);
+    startTurn(game, shu);
+    expect(told.slice(1), 'somebody else').to.deep.equal(['offered Shu Hebei']);
+
+    for (let turn = 0; turn < 15; turn++) {
+      game.turn.increment();
+    }
+
+    startTurn(game, wu);
+    startTurn(game, shu);
+    expect(told.slice(2)).to.deep.equal(['offered Shu Wu']);
   });
 
   it('should leave computer players who are allies nothing to negotiate', (): void => {

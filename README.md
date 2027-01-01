@@ -25,9 +25,13 @@ Every number is in `NUMBERS`, and `numbers` changes any of them. They are first 
 ## How it works
 
 **When an ally is attacked** the others go to war with the attacker: a computer player at once, and a person when they
-answer the call (`join`). A person who hasn't after 3 turns loses the ally. A war is noticed whether it is declared or
-starts with a surprise attack. Nobody comes to the help of an ally who started it, and one who is an ally of both sides
-leaves the attacker and fights neither.
+answer the call (`join`). A person who hasn't after 3 turns loses the ally. A war is noticed where it is declared, where
+a surprise attack ends a peace, and, between players with no treaty, at the first battle or city taken. A peace that is
+only quietly dropped gives nothing away. Who started it is remembered while it lasts:
+
+- Nobody comes to the help of an ally who started a war, whoever declares it afterwards.
+- Nor against somebody who joins in on the side of whoever that ally attacked.
+- One who is an ally of both sides leaves the attacker and fights neither.
 
 **An ally who attacks an ally has betrayed them.** For 30 turns no computer player would be their ally, and those who are
 leave them. The `Betrayed` rule is for a game to add a cost of its own.
@@ -41,7 +45,9 @@ One would ally with another (`wouldAlly`) when the two are at war with the same 
 as strong as either; as long as neither has an ally, and the two wouldn't have more than 65% of everyone's strength. It
 takes less to stay (1.05 times, and 75%). Once even that is no longer so, it may leave. Two computer players who are allies don't negotiate, which is where they'd go to war.
 
-`propose(by, to)` asks: a computer player answers at once, and a person with `answer`, within 5 turns.
+`propose(by, to)` asks: a computer player answers at once, and a person with `answer`, within 5 turns. A
+computer player who no longer wants what it asked for doesn't have it, and one who was turned down doesn't ask again for
+15 turns.
 
 ## For a UI
 

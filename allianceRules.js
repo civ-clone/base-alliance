@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.allianceRules = exports.allianceRuleIds = void 0;
 const Alliance_1 = require("@civ-clone/base-diplomacy-declaration-alliance/Alliance");
+const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const DeclaredWar_1 = require("@civ-clone/base-diplomacy/Rules/DeclaredWar");
 const Defeated_1 = require("@civ-clone/core-player/Rules/Defeated");
@@ -10,12 +11,17 @@ const Expired_1 = require("@civ-clone/core-diplomacy/Rules/Declaration/Expired")
 const MayNegotiate_1 = require("@civ-clone/library-diplomacy/Rules/Player/MayNegotiate");
 const Peace_1 = require("@civ-clone/base-diplomacy-declaration-peace/Peace");
 const ShamPeace_1 = require("@civ-clone/library-diplomacy/Declarations/ShamPeace");
+const treatyLevel_1 = require("@civ-clone/base-diplomacy/lib/treatyLevel");
 const TurnStart_1 = require("@civ-clone/core-player/Rules/TurnStart");
+const Defeated_2 = require("@civ-clone/core-unit/Rules/Defeated");
+const shamPeace_1 = require("@civ-clone/base-diplomacy/lib/shamPeace");
 /** The ids of the rules `allianceRules` makes. */
 const allianceRuleIds = (id) => ({
     attack: `${id}:diplomacy/expired/allies`,
     betrayal: `${id}:diplomacy/expired/betrayal`,
+    captured: `${id}:city/captured/allies`,
     forget: `${id}:player/defeated/alliances`,
+    fought: `${id}:unit/defeated/allies`,
     talk: `${id}:player/may-negotiate/allies`,
     turn: `${id}:player/turn-start/alliances`,
     war: `${id}:diplomacy/declared-war/allies`,
@@ -23,8 +29,8 @@ const allianceRuleIds = (id) => ({
 exports.allianceRuleIds = allianceRuleIds;
 /**
  * The rules that make an alliance worth having: allies come to each other's defence, and an ally who attacks another is
- *  remembered for it. A war is seen both where it is declared and where a peace is broken by an attack, as Civilization
- *  has it. End an alliance with `Alliances#leave`, and not base-diplomacy's `cancelAlliance`, which looks like one.
+ *  remembered for it. A war is seen where it is declared, where a peace is broken by an attack, as Civilization has it,
+ *  and where there was no treaty, at the first battle or city taken. End an alliance with `Alliances#leave`, and not base-diplomacy's `cancelAlliance`, which looks like one.
  */
 const allianceRules = (alliances, id) => {
     const ids = (0, exports.allianceRuleIds)(id), { automatic } = alliances.options, 
@@ -40,13 +46,21 @@ const allianceRules = (alliances, id) => {
         new Expired_1.default(ids.attack, new Criterion_1.default((declaration, by) => by !== null &&
             declaration instanceof Peace_1.default &&
             !(declaration instanceof Alliance_1.default) &&
-            !(declaration instanceof ShamPeace_1.default)), new Effect_1.default((declaration, by) => {
+            !(declaration instanceof ShamPeace_1.default) &&
+            // Nobody is told of a peace that is quietly dropped: the first battle after it is when the allies hear.
+            !(0, shamPeace_1.isDroppingShamPeace)(declaration)), new Effect_1.default((declaration, by) => {
             const victim = other(declaration, by);
             if (victim !== undefined) {
-                alliances.attacked(by, victim);
+                alliances.brokePeace(by, victim);
             }
         })),
-        new DeclaredWar_1.default(ids.war, new Effect_1.default((by, against) => alliances.attacked(by, against))),
+        // One that broke a peace was heard of as that ended.
+        new DeclaredWar_1.default(ids.war, new Criterion_1.default((by, against, forced, broken) => broken < treatyLevel_1.TreatyLevel.Peace), new Effect_1.default((by, against) => alliances.attacked(by, against))),
+        new Defeated_2.default(ids.fought, new Effect_1.default((loser, winner, action) => {
+            const by = action.unit().player();
+            alliances.fought(by, loser.player() === by ? winner.player() : loser.player());
+        })),
+        new Captured_1.default(ids.captured, new Effect_1.default((city, by, from) => alliances.fought(by, from))),
         // Two computer players' talks are where they go to war: allies have no need of them.
         new MayNegotiate_1.default(ids.talk, new Criterion_1.default((player, other) => (automatic === null || automatic === void 0 ? void 0 : automatic(player)) === true &&
             automatic(other) &&
