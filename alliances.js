@@ -11,6 +11,8 @@ exports.NUMBERS = {
     most: 1,
     threat: 1.3,
     share: 0.65,
+    threatToStay: 1.05,
+    shareToStay: 0.75,
     asks: 0.25,
     leaves: 0.05,
     remembered: 30,
@@ -63,19 +65,20 @@ class Alliances {
      *  many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
      */
     wouldAlly(player, other) {
-        const { most, share, threat } = this.numbers, allies = (one, not) => this.alliesOf(one).filter((ally) => ally !== not).length, strengths = new Map([player, ...this._others(player)]
+        const { most, share, shareToStay, threat, threatToStay } = this.numbers, already = this.allied(player, other), allies = (one, not) => this.alliesOf(one).filter((ally) => ally !== not).length, strengths = new Map([player, ...this._others(player)]
             .filter((one) => this._may(one))
             .map((one) => [one, this._power(one)])), total = [...strengths.values()].reduce((sum, one) => sum + one, 0), [ours, theirs] = [player, other].map((one) => { var _a; return (_a = strengths.get(one)) !== null && _a !== void 0 ? _a : 0; });
         return (!this.hasBetrayed(other) &&
             allies(player, other) < most &&
             allies(other, player) < most &&
-            ours + theirs <= total * share &&
+            ours + theirs <= total * (already ? shareToStay : share) &&
             [...strengths].some(([third, strength]) => third !== player &&
                 third !== other &&
                 !this.allied(player, third) &&
                 !this.allied(other, third) &&
                 ((this.atWar(player, third) && this.atWar(other, third)) ||
-                    strength > Math.max(ours, theirs) * threat)));
+                    strength >
+                        Math.max(ours, theirs) * (already ? threatToStay : threat))));
     }
     /** Whether `player` has gone to war with an ally, and it is still remembered. */
     hasBetrayed(player) {

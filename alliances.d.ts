@@ -9,6 +9,9 @@ export type AllianceNumbers = {
     threat: number;
     /** The most of everyone's strength an alliance may come to, as a share, for a computer player to join it. */
     share: number;
+    /** The same two for staying in one, which takes less, so that it doesn't come and go with every battle. */
+    threatToStay: number;
+    shareToStay: number;
     /** The chance each turn that a computer player asks for an alliance it wants, or ends one it no longer does. */
     asks: number;
     leaves: number;

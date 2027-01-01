@@ -25,6 +25,9 @@ export type AllianceNumbers = {
   threat: number;
   /** The most of everyone's strength an alliance may come to, as a share, for a computer player to join it. */
   share: number;
+  /** The same two for staying in one, which takes less, so that it doesn't come and go with every battle. */
+  threatToStay: number;
+  shareToStay: number;
   /** The chance each turn that a computer player asks for an alliance it wants, or ends one it no longer does. */
   asks: number;
   leaves: number;
@@ -41,6 +44,8 @@ export const NUMBERS: AllianceNumbers = {
   most: 1,
   threat: 1.3,
   share: 0.65,
+  threatToStay: 1.05,
+  shareToStay: 0.75,
   asks: 0.25,
   leaves: 0.05,
   remembered: 30,
@@ -123,7 +128,8 @@ export class Alliances {
    *  many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
    */
   wouldAlly(player: Player, other: Player): boolean {
-    const { most, share, threat } = this.numbers,
+    const { most, share, shareToStay, threat, threatToStay } = this.numbers,
+      already = this.allied(player, other),
       allies = (one: Player, not: Player): number =>
         this.alliesOf(one).filter((ally) => ally !== not).length,
       strengths = new Map<Player, number>(
@@ -138,7 +144,7 @@ export class Alliances {
       !this.hasBetrayed(other) &&
       allies(player, other) < most &&
       allies(other, player) < most &&
-      ours + theirs <= total * share &&
+      ours + theirs <= total * (already ? shareToStay : share) &&
       [...strengths].some(
         ([third, strength]): boolean =>
           third !== player &&
@@ -146,7 +152,8 @@ export class Alliances {
           !this.allied(player, third) &&
           !this.allied(other, third) &&
           ((this.atWar(player, third) && this.atWar(other, third)) ||
-            strength > Math.max(ours, theirs) * threat)
+            strength >
+              Math.max(ours, theirs) * (already ? threatToStay : threat))
       )
     );
   }

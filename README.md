@@ -38,8 +38,8 @@ leave them. The `Betrayed` rule is for a game to add a cost of its own.
 ## Computer players
 
 One would ally with another (`wouldAlly`) when the two are at war with the same player, or somebody is at least 1.3 times
-as strong as either; as long as neither has an ally, and the two wouldn't have more than 65% of everyone's strength. Once
-that is no longer so, it may leave. Two computer players who are allies don't negotiate, which is where they'd go to war.
+as strong as either; as long as neither has an ally, and the two wouldn't have more than 65% of everyone's strength. It
+takes less to stay (1.05 times, and 75%). Once even that is no longer so, it may leave. Two computer players who are allies don't negotiate, which is where they'd go to war.
 
 `propose(by, to)` asks: a computer player answers at once, and a person with `answer`, within 5 turns.
 

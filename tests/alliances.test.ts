@@ -59,6 +59,9 @@ describe('alliances', (): void => {
 
     powers.set(wei.id(), 30);
     alliances.propose(shu, wu);
+    powers.set(wei.id(), 11);
+    startTurn(game, shu);
+    expect(told, 'less is enough to stay').to.deep.equal(['made Shu Wu']);
     powers.set(wei.id(), 10);
     startTurn(game, shu);
 
