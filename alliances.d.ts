@@ -119,6 +119,7 @@ export declare class Alliances {
   private _offer;
   private _forgetBetween;
   private _automatic;
+  private _plays;
   private _may;
   private _others;
   private _power;

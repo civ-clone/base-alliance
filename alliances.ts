@@ -262,7 +262,13 @@ export class Alliances {
    *  that is still on, by somebody at peace with whoever they started it with: they have brought that on themselves.
    */
   attacked(by: Player, victim: Player): void {
-    if (this._joining || this._war(by, victim) !== undefined) {
+    if (
+      this._joining ||
+      // Whoever it finished off is out of the game before the battle that did it is told of: there is no war to join.
+      !this._plays(by) ||
+      !this._plays(victim) ||
+      this._war(by, victim) !== undefined
+    ) {
       return;
     }
 
@@ -374,7 +380,10 @@ export class Alliances {
           (note.kind() === 'betrayal' &&
             note.from() === player &&
             old(note, remembered)) ||
-          (note.kind() === 'war' && !this.atWar(note.from(), note.to()))
+          (note.kind() === 'war' &&
+            (!this._plays(note.from()) ||
+              !this._plays(note.to()) ||
+              !this.atWar(note.from(), note.to())))
         ) {
           notes.unregister(note);
         } else if (note.kind() === 'call' && note.to() === player) {
@@ -584,6 +593,10 @@ export class Alliances {
 
   private _automatic(player: Player): boolean {
     return this.options.automatic?.(player) === true;
+  }
+
+  private _plays(player: Player): boolean {
+    return this._game.players.includes(player);
   }
 
   private _may(player: Player): boolean {

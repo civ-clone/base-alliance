@@ -8,6 +8,7 @@ const DeclaredWar_1 = require("@civ-clone/base-diplomacy/Rules/DeclaredWar");
 const Defeated_1 = require("@civ-clone/core-player/Rules/Defeated");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Expired_1 = require("@civ-clone/core-diplomacy/Rules/Declaration/Expired");
+const High_1 = require("@civ-clone/core-rule/Priorities/High");
 const MayNegotiate_1 = require("@civ-clone/library-diplomacy/Rules/Player/MayNegotiate");
 const Peace_1 = require("@civ-clone/base-diplomacy-declaration-peace/Peace");
 const ShamPeace_1 = require("@civ-clone/library-diplomacy/Declarations/ShamPeace");
@@ -65,7 +66,8 @@ const allianceRules = (alliances, id) => {
         new MayNegotiate_1.default(ids.talk, new Criterion_1.default((player, other) => (automatic === null || automatic === void 0 ? void 0 : automatic(player)) === true &&
             automatic(other) &&
             alliances.allied(player, other)), new Effect_1.default(() => false)),
-        new TurnStart_1.default(ids.turn, new Effect_1.default((player) => {
+        // First, while a peace made since the last turn still stands: a player may drop one as its turn starts.
+        new TurnStart_1.default(ids.turn, new High_1.default(), new Effect_1.default((player) => {
             alliances.tidy(player);
             if ((automatic === null || automatic === void 0 ? void 0 : automatic(player)) === true) {
                 alliances.manage(player);

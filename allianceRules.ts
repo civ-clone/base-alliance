@@ -8,6 +8,7 @@ import DeclaredWar from '@civ-clone/base-diplomacy/Rules/DeclaredWar';
 import Defeated from '@civ-clone/core-player/Rules/Defeated';
 import Effect from '@civ-clone/core-rule/Effect';
 import Expired from '@civ-clone/core-diplomacy/Rules/Declaration/Expired';
+import High from '@civ-clone/core-rule/Priorities/High';
 import MayNegotiate from '@civ-clone/library-diplomacy/Rules/Player/MayNegotiate';
 import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import Player from '@civ-clone/core-player/Player';
@@ -121,8 +122,10 @@ export const allianceRules = (alliances: Alliances, id: string): Rule[] => {
       ),
       new Effect((): boolean => false)
     ),
+    // First, while a peace made since the last turn still stands: a player may drop one as its turn starts.
     new TurnStart(
       ids.turn,
+      new High(),
       new Effect((player: Player): void => {
         alliances.tidy(player);
 

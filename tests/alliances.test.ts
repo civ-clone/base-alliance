@@ -248,6 +248,48 @@ describe('alliances', (): void => {
       expect(alliances.allied(shu, wu)).to.equal(true);
     });
 
+    it('should be over with a player who is finished off, and held against nobody', (): void => {
+      [surprise, declareWar, null].forEach((started): void => {
+        const { game, alliances, dependencies, wei, shu, wu, hebei } = allies();
+
+        // Hebei is beaten by the blow itself, before the rest hear of it.
+        if (started === surprise) {
+          game.players.unregister(hebei);
+          game.rules.process(Defeated, hebei, shu);
+          surprise(game, shu, hebei);
+        } else {
+          declareWar(dependencies, hebei, shu);
+          game.players.unregister(hebei);
+          game.rules.process(Defeated, hebei, shu);
+          fight(game, shu, hebei);
+        }
+
+        expect(alliances.notes().of('war')).to.have.length(0);
+        declareWar(dependencies, wei, shu);
+        expect(alliances.atWar(wu, wei)).to.equal(true);
+      });
+    });
+
+    it('should be another war when a peace between them was made and dropped', (): void => {
+      const { game, alliances, dependencies, wei, shu, wu } = allies();
+
+      declareWar(dependencies, shu, wei);
+      makePeace(dependencies, shu, wei);
+      pretend(game, wei, shu);
+      // As Civilization has it, and after every rule of the same priority made before it.
+      game.rules.register(
+        new TurnStart(
+          new Effect((player: Player): void =>
+            dropShamPeace(dependencies, player, () => 0, 1)
+          )
+        ) as any
+      );
+      startTurn(game, wei);
+      expect(alliances.atWar(wei, shu)).to.equal(true);
+      fight(game, wei, shu);
+      expect(alliances.atWar(wu, wei)).to.equal(true);
+    });
+
     it('should be remembered of a traitor whose ally is gone, and nothing else', (): void => {
       const { game, alliances, dependencies, wei, shu, wu } = allies();
 
