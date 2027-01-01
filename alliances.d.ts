@@ -1,0 +1,102 @@
+import { AllianceNoteRegistry } from './AllianceNote';
+import Dependencies from '@civ-clone/base-diplomacy/lib/Dependencies';
+import Game from '@civ-clone/core-game/Game';
+import Player from '@civ-clone/core-player/Player';
+export type AllianceNumbers = {
+    /** How many allies a computer player would have at once. */
+    most: number;
+    /** How much stronger than each of two players a third must be for them to ally against it in peacetime. */
+    threat: number;
+    /** The most of everyone's strength an alliance may come to, as a share, for a computer player to join it. */
+    share: number;
+    /** The chance each turn that a computer player asks for an alliance it wants, or ends one it no longer does. */
+    asks: number;
+    leaves: number;
+    /** For how many turns nobody would ally with a player who betrayed an ally. */
+    remembered: number;
+    /** For how many turns an offer stands. */
+    offered: number;
+    /** How many turns a person has to answer an ally's call, before the ally takes it that they won't. */
+    waits: number;
+};
+/** First guesses, for a game to change. */
+export declare const NUMBERS: AllianceNumbers;
+export type AllianceOptions = {
+    numbers?: Partial<AllianceNumbers>;
+    /** Which players decide for themselves: computer players. Nobody, if not given. */
+    automatic?: (player: Player) => boolean;
+    /** Who may have allies at all: not barbarians, say. Everyone, if not given. */
+    mayAlly?: (player: Player) => boolean;
+    /** How strong a player is: every unit's attack and defence, if not given. */
+    power?: (player: Player) => number;
+};
+/**
+ * A game's alliances, and everything that can be done about them. Made once for a game, and given to `allianceRules`.
+ *  The alliance itself is base-diplomacy's `Alliance`, which implies a peace. This is what makes it worth something.
+ *
+ * What happens is told on the game's engine, for a UI: `alliance:made`, `alliance:ended`, `alliance:offered`,
+ *  `alliance:called`, `alliance:joined-war` and `alliance:betrayed`. The player who did it is first, then the other.
+ */
+export declare class Alliances {
+    readonly numbers: AllianceNumbers;
+    readonly options: AllianceOptions;
+    private _game;
+    private _dependencies;
+    private _parting;
+    private _joining;
+    constructor(game: Game, dependencies: Dependencies, options?: AllianceOptions);
+    notes(): AllianceNoteRegistry;
+    allied(player: Player, other: Player): boolean;
+    alliesOf(player: Player): Player[];
+    /** Whether the two are at war: declared, or met and with no treaty. */
+    atWar(player: Player, other: Player): boolean;
+    /** Whether `player` and `other` could ally: they have met, aren't at war, and aren't allies already. */
+    canAlly(player: Player, other: Player): boolean;
+    /**
+     * Whether a computer player would be `other`'s ally, or stay it: when the two have a common enemy, or there is
+     *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, neither has as
+     *  many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
+     */
+    wouldAlly(player: Player, other: Player): boolean;
+    /** Whether `player` has gone to war with an ally, and it is still remembered. */
+    hasBetrayed(player: Player): boolean;
+    /**
+     * `by` asks `to` for an alliance: `'made'` or `'refused'` by a computer player, `'asked'` of a person, who answers
+     *  with `answer`, or `null` when it can't be asked. Two people who have asked each other have made one.
+     */
+    propose(by: Player, to: Player): 'made' | 'refused' | 'asked' | null;
+    /** `player`'s answer to an alliance `from` offered. Whether they are allies now. */
+    answer(player: Player, from: Player, accept: boolean): boolean;
+    /** `player` ends its alliance with `other`, openly: they stay at peace, and nobody holds it against them. */
+    leave(player: Player, other: Player): void;
+    /**
+     * `by` has gone to war with `victim`, whose allies come to its defence: a computer player at once, unless it is
+     *  `by`'s ally too, when it leaves that alliance and fights neither. A person is called on (`join`). Asked again for
+     *  the same war, it does nothing more.
+     */
+    attacked(by: Player, victim: Player): void;
+    /** `player` answers its ally `ally`'s call to war. Whether there was one, and it went. */
+    join(player: Player, ally: Player): boolean;
+    /** `by` has ended its alliance with `ally` by attacking it. */
+    betray(by: Player, ally: Player): void;
+    /**
+     * What `player`'s turn starts with: what has gone unanswered too long, or is long past, is dropped. An ally whose
+     *  call `player` hasn't answered leaves them.
+     */
+    tidy(player: Player): void;
+    /** A computer player's turn: it asks for an alliance it wants, and leaves one it no longer does. */
+    manage(player: Player): void;
+    /** A player is out of the game. */
+    forget(player: Player): void;
+    private _make;
+    private _call;
+    private _join;
+    private _offer;
+    private _forgetBetween;
+    private _automatic;
+    private _may;
+    private _others;
+    private _power;
+    private _tell;
+}
+export default Alliances;

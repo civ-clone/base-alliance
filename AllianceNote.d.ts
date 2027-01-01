@@ -1,0 +1,31 @@
+import DataObject from '@civ-clone/core-data-object/DataObject';
+import EntityRegistry from '@civ-clone/core-registry/EntityRegistry';
+import Player from '@civ-clone/core-player/Player';
+/**
+ * - `offer`: `from` has asked `to`, a person, for an alliance, and waits for an answer.
+ * - `call`: `from` has called on `to`, a person, to join its war with `against`.
+ * - `betrayal`: `from` went to war with `to`, its ally.
+ */
+export type NoteKind = 'offer' | 'call' | 'betrayal';
+/** Something between two players that an alliance leaves to be answered, or remembered. */
+export declare class AllianceNote extends DataObject {
+    private _kind;
+    private _from;
+    private _to;
+    private _against;
+    private _turn;
+    constructor(kind: NoteKind, from: Player, to: Player, turn: number, against?: Player | null);
+    kind(): NoteKind;
+    from(): Player;
+    to(): Player;
+    against(): Player | null;
+    /** The turn it was made. */
+    turn(): number;
+}
+export declare class AllianceNoteRegistry extends EntityRegistry<AllianceNote> {
+    constructor();
+    of(kind: NoteKind): AllianceNote[];
+}
+/** What is waiting for an answer and what is remembered, saved with the game. The alliances are diplomacy's own. */
+export declare const allianceNotes: import("@civ-clone/core-game/Extension").Extension<AllianceNoteRegistry>;
+export default AllianceNote;
