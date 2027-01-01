@@ -1,6 +1,7 @@
 import {
   AllianceNote,
   AllianceNoteRegistry,
+  NoteKind,
   allianceNotes,
 } from './AllianceNote';
 import {
@@ -40,6 +41,8 @@ export type AllianceNumbers = {
   offered: number;
   /** For how many turns a person who wouldn't have an alliance isn't asked for it again by the same player. */
   refused: number;
+  /** For how many turns after a war a computer player wouldn't ally with whoever it was with. */
+  estranged: number;
   /** How many turns a person has to answer an ally's call, before the ally takes it that they won't. */
   waits: number;
 };
@@ -56,6 +59,7 @@ export const NUMBERS: AllianceNumbers = {
   remembered: 30,
   offered: 5,
   refused: 15,
+  estranged: 10,
   waits: 3,
 };
 
@@ -132,8 +136,8 @@ export class Alliances {
 
   /**
    * Whether a computer player would be `other`'s ally, or stay it: when the two have a common enemy, or there is
-   *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, neither has as
-   *  many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
+   *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, the two haven't
+   *  just been at war, neither has as many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
    */
   wouldAlly(player: Player, other: Player): boolean {
     const { most, share, shareToStay, threat, threatToStay } = this.numbers,
@@ -150,6 +154,7 @@ export class Alliances {
 
     return (
       !this.hasBetrayed(other) &&
+      (already || !this._estranged(player, other)) &&
       allies(player, other) < most &&
       allies(other, player) < most &&
       ours + theirs <= total * (already ? shareToStay : share) &&
@@ -456,10 +461,22 @@ export class Alliances {
     this.alliesOf(player).forEach((ally): void => this._mean(player, ally));
 
     const turn = this._game.turn.value(),
-      { offered, refused, remembered, waits } = this.numbers,
+      { estranged, offered, refused, remembered, waits } = this.numbers,
       notes = this.notes(),
       old = (note: AllianceNote, turns: number): boolean =>
         turn - note.turn() >= turns;
+
+    this._others(player)
+      .filter((other) => this._may(other) && this.atWar(player, other))
+      .forEach((foe): void => {
+        const known = this._foes(player, foe);
+
+        if (known === undefined) {
+          notes.register(new AllianceNote('foes', player, foe, turn));
+        } else {
+          known.renew(turn);
+        }
+      });
 
     notes
       .entries()
@@ -479,6 +496,7 @@ export class Alliances {
           (note.kind() === 'betrayal' &&
             note.from() === player &&
             old(note, remembered)) ||
+          (note.kind() === 'foes' && old(note, estranged)) ||
           (note.kind() === 'war' &&
             (!this._plays(note.from()) ||
               !this._plays(note.to()) ||
@@ -639,12 +657,34 @@ export class Alliances {
   }
 
   private _war(player: Player, other: Player): AllianceNote | undefined {
+    return this._between('war', player, other);
+  }
+
+  private _foes(player: Player, other: Player): AllianceNote | undefined {
+    return this._between('foes', player, other);
+  }
+
+  // Whether the two were at war too lately to be allies now. Not asked of a person, who may forgive whom they like.
+  private _estranged(player: Player, other: Player): boolean {
+    const foes = this._foes(player, other);
+
+    return (
+      foes !== undefined &&
+      this._game.turn.value() - foes.turn() < this.numbers.estranged
+    );
+  }
+
+  private _between(
+    kind: NoteKind,
+    player: Player,
+    other: Player
+  ): AllianceNote | undefined {
     return this.notes()
-      .of('war')
+      .of(kind)
       .find(
-        (war) =>
-          [war.from(), war.to()].includes(player) &&
-          [war.from(), war.to()].includes(other)
+        (note) =>
+          [note.from(), note.to()].includes(player) &&
+          [note.from(), note.to()].includes(other)
       );
   }
 

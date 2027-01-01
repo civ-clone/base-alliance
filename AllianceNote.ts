@@ -10,8 +10,15 @@ import { defineExtension } from '@civ-clone/core-game/Extension';
  * - `refusal`: `to`, a person, turned down an alliance with `from`, or never answered.
  * - `war`: `from` started the war it has with `to`, or `to` joined one that `from` started: for `against`, if an ally of
  *   theirs called them to it.
+ * - `foes`: the two are at war, or were as late as its turn.
  */
-export type NoteKind = 'offer' | 'call' | 'betrayal' | 'refusal' | 'war';
+export type NoteKind =
+  | 'offer'
+  | 'call'
+  | 'betrayal'
+  | 'refusal'
+  | 'war'
+  | 'foes';
 
 /** Something between two players that an alliance leaves to be answered, or remembered. */
 export class AllianceNote extends DataObject {
@@ -78,6 +85,11 @@ export class AllianceNote extends DataObject {
   /** The turn it was made. */
   turn(): number {
     return this._turn;
+  }
+
+  /** What it tells of is so still. */
+  renew(turn: number): void {
+    this._turn = turn;
   }
 }
 

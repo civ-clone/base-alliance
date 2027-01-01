@@ -21,6 +21,8 @@ export type AllianceNumbers = {
   offered: number;
   /** For how many turns a person who wouldn't have an alliance isn't asked for it again by the same player. */
   refused: number;
+  /** For how many turns after a war a computer player wouldn't ally with whoever it was with. */
+  estranged: number;
   /** How many turns a person has to answer an ally's call, before the ally takes it that they won't. */
   waits: number;
 };
@@ -64,8 +66,8 @@ export declare class Alliances {
   canAlly(player: Player, other: Player): boolean;
   /**
    * Whether a computer player would be `other`'s ally, or stay it: when the two have a common enemy, or there is
-   *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, neither has as
-   *  many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
+   *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, the two haven't
+   *  just been at war, neither has as many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
    */
   wouldAlly(player: Player, other: Player): boolean;
   /** Whether `player` has gone to war with an ally, and it is still remembered. */
@@ -138,6 +140,9 @@ export declare class Alliances {
   private _refused;
   private _mean;
   private _war;
+  private _foes;
+  private _estranged;
+  private _between;
   private _remember;
   private _forgetWar;
   private _isOn;

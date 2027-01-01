@@ -84,6 +84,29 @@ describe('alliances', (): void => {
     expect(alliances.wouldAlly(shu, wu)).to.equal(false);
   });
 
+  it('should not be made with whoever a computer player has just been at war with', (): void => {
+    const { game, alliances, dependencies, wei, shu, wu } = setUp(),
+      later = (turns: number): void =>
+        void Array.from({ length: turns }, () => game.turn.increment());
+
+    powers.set(wei.id(), 30);
+    declareWar(dependencies, shu, wu);
+    alliances.tidy(shu);
+    // From when it ended, and not from when it began.
+    later(20);
+    alliances.tidy(shu);
+    makePeace(dependencies, shu, wu);
+    expect(alliances.canAlly(shu, wu)).to.equal(true);
+    later(9);
+    alliances.tidy(shu);
+    expect(alliances.wouldAlly(shu, wu)).to.equal(false);
+    expect(alliances.wouldAlly(wu, shu)).to.equal(false);
+    later(1);
+    expect(alliances.wouldAlly(shu, wu)).to.equal(true);
+    alliances.tidy(wu);
+    expect(alliances.notes().of('foes')).to.have.length(0);
+  });
+
   it('should end when what made it is gone, leaving a peace and no grudge', (): void => {
     const { game, alliances, dependencies, told, wei, shu, wu } = setUp();
 

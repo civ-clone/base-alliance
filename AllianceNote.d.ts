@@ -8,8 +8,15 @@ import Player from '@civ-clone/core-player/Player';
  * - `refusal`: `to`, a person, turned down an alliance with `from`, or never answered.
  * - `war`: `from` started the war it has with `to`, or `to` joined one that `from` started: for `against`, if an ally of
  *   theirs called them to it.
+ * - `foes`: the two are at war, or were as late as its turn.
  */
-export type NoteKind = 'offer' | 'call' | 'betrayal' | 'refusal' | 'war';
+export type NoteKind =
+  | 'offer'
+  | 'call'
+  | 'betrayal'
+  | 'refusal'
+  | 'war'
+  | 'foes';
 /** Something between two players that an alliance leaves to be answered, or remembered. */
 export declare class AllianceNote extends DataObject {
   private _kind;
@@ -38,6 +45,8 @@ export declare class AllianceNote extends DataObject {
   againstCivilization(): string | null;
   /** The turn it was made. */
   turn(): number;
+  /** What it tells of is so still. */
+  renew(turn: number): void;
 }
 export declare class AllianceNoteRegistry extends EntityRegistry<AllianceNote> {
   constructor();

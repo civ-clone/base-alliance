@@ -48,6 +48,10 @@ class AllianceNote extends DataObject_1.default {
     turn() {
         return this._turn;
     }
+    /** What it tells of is so still. */
+    renew(turn) {
+        this._turn = turn;
+    }
 }
 exports.AllianceNote = AllianceNote;
 class AllianceNoteRegistry extends EntityRegistry_1.default {
