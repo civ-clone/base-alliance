@@ -1,0 +1,80 @@
+import DataObject from '@civ-clone/core-data-object/DataObject';
+import EntityRegistry from '@civ-clone/core-registry/EntityRegistry';
+import Player from '@civ-clone/core-player/Player';
+import { defineExtension } from '@civ-clone/core-game/Extension';
+
+/**
+ * - `offer`: `from` has asked `to`, a person, for an alliance, and waits for an answer.
+ * - `call`: `from` has called on `to`, a person, to join its war with `against`.
+ * - `betrayal`: `from` went to war with `to`, its ally.
+ * - `refusal`: `to`, a person, turned down an alliance with `from`, or never answered.
+ * - `war`: `from` started the war it has with `to`, or `to` joined one that `from` started: for `against`, if an ally of
+ *   theirs called them to it.
+ */
+export type NoteKind = 'offer' | 'call' | 'betrayal' | 'refusal' | 'war';
+
+/** Something between two players that an alliance leaves to be answered, or remembered. */
+export class AllianceNote extends DataObject {
+  private _kind: NoteKind;
+  private _from: Player;
+  private _to: Player;
+  private _against: Player | null;
+  private _turn: number;
+
+  constructor(
+    kind: NoteKind,
+    from: Player,
+    to: Player,
+    turn: number,
+    against: Player | null = null
+  ) {
+    super();
+
+    this._kind = kind;
+    this._from = from;
+    this._to = to;
+    this._turn = turn;
+    this._against = against;
+
+    this.addKey('kind', 'from', 'to', 'against', 'turn');
+  }
+
+  kind(): NoteKind {
+    return this._kind;
+  }
+
+  from(): Player {
+    return this._from;
+  }
+
+  to(): Player {
+    return this._to;
+  }
+
+  against(): Player | null {
+    return this._against;
+  }
+
+  /** The turn it was made. */
+  turn(): number {
+    return this._turn;
+  }
+}
+
+export class AllianceNoteRegistry extends EntityRegistry<AllianceNote> {
+  constructor() {
+    super(AllianceNote);
+  }
+
+  of(kind: NoteKind): AllianceNote[] {
+    return this.entries().filter((note) => note.kind() === kind);
+  }
+}
+
+/** What is waiting for an answer and what is remembered, saved with the game. The alliances are diplomacy's own. */
+export const allianceNotes = defineExtension('base-alliance:notes', {
+  create: () => new AllianceNoteRegistry(),
+  disposition: 'state',
+});
+
+export default AllianceNote;
