@@ -9,23 +9,29 @@ import Player from '@civ-clone/core-player/Player';
 export type NoteKind = 'offer' | 'call' | 'betrayal';
 /** Something between two players that an alliance leaves to be answered, or remembered. */
 export declare class AllianceNote extends DataObject {
-    private _kind;
-    private _from;
-    private _to;
-    private _against;
-    private _turn;
-    constructor(kind: NoteKind, from: Player, to: Player, turn: number, against?: Player | null);
-    kind(): NoteKind;
-    from(): Player;
-    to(): Player;
-    against(): Player | null;
-    /** The turn it was made. */
-    turn(): number;
+  private _kind;
+  private _from;
+  private _to;
+  private _against;
+  private _turn;
+  constructor(
+    kind: NoteKind,
+    from: Player,
+    to: Player,
+    turn: number,
+    against?: Player | null
+  );
+  kind(): NoteKind;
+  from(): Player;
+  to(): Player;
+  against(): Player | null;
+  /** The turn it was made. */
+  turn(): number;
 }
 export declare class AllianceNoteRegistry extends EntityRegistry<AllianceNote> {
-    constructor();
-    of(kind: NoteKind): AllianceNote[];
+  constructor();
+  of(kind: NoteKind): AllianceNote[];
 }
 /** What is waiting for an answer and what is remembered, saved with the game. The alliances are diplomacy's own. */
-export declare const allianceNotes: import("@civ-clone/core-game/Extension").Extension<AllianceNoteRegistry>;
+export declare const allianceNotes: import('@civ-clone/core-game/Extension').Extension<AllianceNoteRegistry>;
 export default AllianceNote;

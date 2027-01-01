@@ -2,17 +2,20 @@ import { Alliances } from './alliances';
 import Rule from '@civ-clone/core-rule/Rule';
 /** The ids of the rules `allianceRules` makes. */
 export declare const allianceRuleIds: (id: string) => {
-    attack: string;
-    betrayal: string;
-    forget: string;
-    talk: string;
-    turn: string;
-    war: string;
+  attack: string;
+  betrayal: string;
+  forget: string;
+  talk: string;
+  turn: string;
+  war: string;
 };
 /**
  * The rules that make an alliance worth having: allies come to each other's defence, and an ally who attacks another is
  *  remembered for it. A war is seen both where it is declared and where a peace is broken by an attack, as Civilization
  *  has it. End an alliance with `Alliances#leave`, and not base-diplomacy's `cancelAlliance`, which looks like one.
  */
-export declare const allianceRules: (alliances: Alliances, id: string) => Rule[];
+export declare const allianceRules: (
+  alliances: Alliances,
+  id: string
+) => Rule[];
 export default allianceRules;
