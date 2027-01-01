@@ -43,9 +43,8 @@ leave them. The `Betrayed` rule is for a game to add a cost of its own.
 ## Computer players
 
 One would ally with another (`wouldAlly`) when the two are at war with the same player, or somebody is at least 1.3 times
-as strong as either; as long as neither has an ally, and the two wouldn't have more than 65% of everyone's strength. It
-Nor would one with somebody it was at war with in the last 10 turns. It
-takes less to stay (1.05 times, and 75%). Once even that is no longer so, it may leave. Two computer players who are allies don't negotiate, which is where they'd go to war.
+as strong as either; as long as neither has an ally, and the two wouldn't have more than 65% of everyone's strength. Nor would it with somebody
+it was at war with in the last 10 turns, which is also what two who have met and made no treaty are. It takes less to stay (1.05 times, and 75%). Once even that is no longer so, it may leave. Two computer players who are allies don't negotiate, which is where they'd go to war.
 
 `propose(by, to)` asks: a computer player answers at once, and a person with `answer`, within 5 turns. A
 computer player who no longer wants what it asked for doesn't have it, and one who was turned down doesn't ask again for
@@ -57,7 +56,8 @@ computer player who no longer wants what it asked for doesn't have it, and one w
   (`propose` and `leave`), and an `AnswerAlliance` for each offer or call that waits for them (`reply`). Refusing a call
   ends the alliance at once.
 - **What they are told** is `allianceReport(alliances, player)`: how everyone they have met stands with them and with the
-  others, whether a computer player would have an alliance, and what waits for an answer. It is plain data.
+  others, whether a computer player would have an alliance, and what waits for an answer. It is plain data. It says nothing of
+  anyone they haven't met, nor of a peace that somebody has quietly dropped.
 
 The engine emits `alliance:made`, `ended`, `offered`, `called`, `joined-war` and `betrayed`, each with who did it and then
 the other. The last of a call or a war joined is who it is against.

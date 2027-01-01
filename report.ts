@@ -19,8 +19,9 @@ export type ReportedPower = {
   /** The player's id: what an order says it is for. */
   id: string;
   civilization: string;
+  /** A ceasefire is a peace, for as long as it lasts. */
   relation: 'ally' | 'peace' | 'war';
-  /** Who their other allies are, by civilization. */
+  /** Who their other allies are, of those `player` has met, by civilization. */
   allies: string[];
   /** Whether they are remembered for going to war with an ally. */
   betrayed: boolean;
@@ -55,36 +56,41 @@ export const reportedNote = (
 export const allianceReport = (
   alliances: Alliances,
   player: Player
-): ReportedPower[] =>
-  alliances.known(player).map((other): ReportedPower => {
+): ReportedPower[] => {
+  const known = alliances.known(player),
+    toAnswer = alliances.toAnswer(player);
+
+  return known.map((other): ReportedPower => {
     const asked = alliances.hasAsked(player, other),
-      canAsk = !asked && alliances.canAlly(player, other);
+      // Nothing is said of a peace they have quietly dropped: they can be asked, and would only say no.
+      secret = alliances.hidesWar(other, player),
+      canAsk = !asked && (secret || alliances.canAlly(player, other));
 
     return {
       id: other.id(),
       civilization: civilizationOf(other),
       relation: alliances.allied(player, other)
         ? 'ally'
-        : alliances.atWar(player, other)
+        : !secret && alliances.atWar(player, other)
         ? 'war'
         : 'peace',
       allies: alliances
         .alliesOf(other)
-        .filter((ally) => ally !== player)
+        .filter((ally) => known.includes(ally))
         .map(civilizationOf),
       betrayed: alliances.hasBetrayed(other),
       canAsk,
       willing: !canAsk
         ? null
         : alliances.options.automatic?.(other) === true
-        ? alliances.wouldAlly(other, player)
+        ? !secret && alliances.wouldAlly(other, player)
         : null,
       asked,
-      notes: alliances
-        .toAnswer(player)
+      notes: toAnswer
         .filter((note) => note.from() === other)
         .map((note) => reportedNote(alliances, note)),
     };
   });
+};
 
 export default allianceReport;

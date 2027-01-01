@@ -16,8 +16,9 @@ export type ReportedPower = {
   /** The player's id: what an order says it is for. */
   id: string;
   civilization: string;
+  /** A ceasefire is a peace, for as long as it lasts. */
   relation: 'ally' | 'peace' | 'war';
-  /** Who their other allies are, by civilization. */
+  /** Who their other allies are, of those `player` has met, by civilization. */
   allies: string[];
   /** Whether they are remembered for going to war with an ally. */
   betrayed: boolean;

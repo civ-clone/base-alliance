@@ -62,6 +62,8 @@ export declare class Alliances {
   alliesOf(player: Player): Player[];
   /** Whether the two are at war: declared, or met and with no treaty. */
   atWar(player: Player, other: Player): boolean;
+  /** Whether `player` has quietly dropped its peace with `other`, who doesn't know until the first blow. */
+  hidesWar(player: Player, other: Player): boolean;
   /** Whether `player` and `other` could ally: they have met, aren't at war, and aren't allies already. */
   canAlly(player: Player, other: Player): boolean;
   /**

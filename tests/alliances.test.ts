@@ -631,6 +631,42 @@ describe('what a person is offered', (): void => {
     expect(names(game, wu)).to.deep.equal(['ProposeAlliance', 'LeaveAlliance']);
   });
 
+  it('should say nothing of whom they haven’t met, nor of a peace quietly dropped', (): void => {
+    const { game, alliances, dependencies, wei, shu, wu, hebei } = setUp();
+
+    automatic.delete(wu.id());
+    makeAlliance(dependencies, shu, hebei);
+    expect(told(alliances, wu, 'Shu').allies).to.deep.equal(['Hebei']);
+    game.interactions
+      .entries()
+      .filter(
+        (one) => one.players().includes(wu) && one.players().includes(hebei)
+      )
+      .forEach((one) => game.interactions.unregister(one));
+    expect(told(alliances, wu, 'Shu').allies).to.deep.equal([]);
+
+    const before = told(alliances, wu, 'Wei');
+
+    pretend(game, wei, wu);
+    dropShamPeace(dependencies, wei, () => 0, 1);
+    expect(alliances.atWar(wei, wu)).to.equal(true);
+    expect(before).to.deep.include({ relation: 'peace', canAsk: true });
+    expect(told(alliances, wu, 'Wei')).to.deep.equal(before);
+    expect(alliances.propose(wu, wei)).to.equal('refused');
+  });
+
+  it('should have no offer outlast a war', (): void => {
+    const { alliances, dependencies, shu, wu } = setUp();
+
+    automatic.clear();
+    alliances.propose(shu, wu);
+    expect(alliances.hasAsked(shu, wu)).to.equal(true);
+    declareWar(dependencies, wu, shu);
+    makePeace(dependencies, wu, shu);
+    expect(alliances.hasAsked(shu, wu)).to.equal(false);
+    expect(alliances.toAnswer(wu)).to.have.length(0);
+  });
+
   it('should have them answer an offer', (): void => {
     const { game, alliances, wei, shu, wu } = setUp();
 

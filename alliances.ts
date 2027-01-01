@@ -11,6 +11,7 @@ import {
   makeAlliance,
 } from '@civ-clone/base-diplomacy/lib/declareWar';
 import { atWar, haveMet, power } from '@civ-clone/base-diplomacy/lib/standing';
+import { sneakAttack } from '@civ-clone/base-diplomacy/lib/shamPeace';
 import { Betrayed } from './Rules';
 import Declaration from '@civ-clone/core-diplomacy/Declaration';
 import Dependencies from '@civ-clone/base-diplomacy/lib/Dependencies';
@@ -122,6 +123,11 @@ export class Alliances {
     return atWar(this._dependencies, player, other);
   }
 
+  /** Whether `player` has quietly dropped its peace with `other`, who doesn't know until the first blow. */
+  hidesWar(player: Player, other: Player): boolean {
+    return sneakAttack(this._dependencies, player, other) !== null;
+  }
+
   /** Whether `player` and `other` could ally: they have met, aren't at war, and aren't allies already. */
   canAlly(player: Player, other: Player): boolean {
     return (
@@ -183,6 +189,11 @@ export class Alliances {
    *  with `answer`, or `null` when it can't be asked. Two people who have asked each other have made one.
    */
   propose(by: Player, to: Player): 'made' | 'refused' | 'asked' | null {
+    // To say it can't be asked would give a quietly dropped peace away.
+    if (this.hidesWar(to, by)) {
+      return 'refused';
+    }
+
     if (!this.canAlly(by, to)) {
       return null;
     }
@@ -251,7 +262,9 @@ export class Alliances {
 
   /** Whether `player` has asked `other`, a person, for an alliance, and has had no answer yet. */
   hasAsked(player: Player, other: Player): boolean {
-    return this._offer(player, other) !== undefined;
+    const offer = this._offer(player, other);
+
+    return offer !== undefined && this._stands(offer);
   }
 
   /** What `player` has to answer: alliances offered and calls to war, those that still stand. */
@@ -292,7 +305,7 @@ export class Alliances {
     } else if (accept) {
       this._join(player, note.from(), note.against()!);
     } else {
-      this.leave(note.from(), player);
+      this.leave(player, note.from());
     }
 
     return true;
@@ -325,6 +338,10 @@ export class Alliances {
    *  war on the other side from whoever started it, asked to by an ally's call or in a deal.
    */
   attacked(by: Player, victim: Player): void {
+    [this._offer(by, victim), this._offer(victim, by)].forEach(
+      (offer): void => void (offer && this.notes().unregister(offer))
+    );
+
     if (
       this._joining ||
       // Whoever it finished off is out of the game before the battle that did it is told of: there is no war to join.
