@@ -1,4 +1,4 @@
-import DataObject from '@civ-clone/core-data-object/DataObject';
+import DataObject, { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import EntityRegistry from '@civ-clone/core-registry/EntityRegistry';
 import Player from '@civ-clone/core-player/Player';
 import { defineExtension } from '@civ-clone/core-game/Extension';
@@ -36,7 +36,8 @@ export class AllianceNote extends DataObject {
     this._turn = turn;
     this._against = against;
 
-    this.addKey('kind', 'from', 'to', 'against', 'turn');
+    // What a page is told of it: who by name alone, as it may know no more of them.
+    this.addKey('kind', 'fromCivilization', 'againstCivilization');
   }
 
   /**
@@ -61,6 +62,17 @@ export class AllianceNote extends DataObject {
 
   against(): Player | null {
     return this._against;
+  }
+
+  /** Who it is from, and whom it is against, each by civilization. */
+  fromCivilization(): string {
+    return typeNameOf(this._from.civilization().sourceClass());
+  }
+
+  againstCivilization(): string | null {
+    return this._against === null
+      ? null
+      : typeNameOf(this._against.civilization().sourceClass());
   }
 
   /** The turn it was made. */

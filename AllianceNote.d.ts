@@ -33,6 +33,9 @@ export declare class AllianceNote extends DataObject {
   from(): Player;
   to(): Player;
   against(): Player | null;
+  /** Who it is from, and whom it is against, each by civilization. */
+  fromCivilization(): string;
+  againstCivilization(): string | null;
   /** The turn it was made. */
   turn(): number;
 }
