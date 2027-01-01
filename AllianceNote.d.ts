@@ -24,6 +24,11 @@ export declare class AllianceNote extends DataObject {
     turn: number,
     against?: Player | null
   );
+  /**
+   * What it is to a page that is told of it with the action that answers it: itself. An action's value is otherwise taken
+   *  for something the page has been sent already, and sent as no more than its id, and this is sent nowhere else.
+   */
+  actionKey(): string;
   kind(): NoteKind;
   from(): Player;
   to(): Player;

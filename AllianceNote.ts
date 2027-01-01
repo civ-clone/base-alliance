@@ -39,6 +39,14 @@ export class AllianceNote extends DataObject {
     this.addKey('kind', 'from', 'to', 'against', 'turn');
   }
 
+  /**
+   * What it is to a page that is told of it with the action that answers it: itself. An action's value is otherwise taken
+   *  for something the page has been sent already, and sent as no more than its id, and this is sent nowhere else.
+   */
+  actionKey(): string {
+    return this.id();
+  }
+
   kind(): NoteKind {
     return this._kind;
   }

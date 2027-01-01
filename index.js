@@ -1,6 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.reportedNote = exports.allianceReport = exports.ProposeAlliance = exports.LeaveAlliance = exports.AnswerAlliance = exports.allianceRules = exports.allianceRuleIds = exports.Betrayed = exports.NUMBERS = exports.Alliances = exports.allianceNotes = exports.AllianceNoteRegistry = exports.AllianceNote = void 0;
+exports.reportedNote = exports.allianceReport = exports.ProposeAlliance = exports.LeaveAlliance = exports.AnswerAlliance = exports.allianceRules = exports.allianceRuleIds = exports.Betrayed = exports.NUMBERS = exports.Alliances = exports.allianceNotes = exports.AllianceNoteRegistry = exports.AllianceNote = exports.Alliance = void 0;
+// The treaty itself, for whoever tells it from another.
+var Alliance_1 = require("@civ-clone/base-diplomacy-declaration-alliance/Alliance");
+Object.defineProperty(exports, "Alliance", { enumerable: true, get: function () { return Alliance_1.Alliance; } });
 var AllianceNote_1 = require("./AllianceNote");
 Object.defineProperty(exports, "AllianceNote", { enumerable: true, get: function () { return AllianceNote_1.AllianceNote; } });
 Object.defineProperty(exports, "AllianceNoteRegistry", { enumerable: true, get: function () { return AllianceNote_1.AllianceNoteRegistry; } });

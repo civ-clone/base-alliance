@@ -1,3 +1,5 @@
+// The treaty itself, for whoever tells it from another.
+export { Alliance } from '@civ-clone/base-diplomacy-declaration-alliance/Alliance';
 export {
   AllianceNote,
   AllianceNoteRegistry,

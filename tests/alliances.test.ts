@@ -621,6 +621,8 @@ describe('what a person is offered', (): void => {
     expect(told(alliances, wu, 'Shu').notes).to.deep.equal([
       { id: answer.value().id(), kind: 'offer', against: null, turns: 5 },
     ]);
+    // A page is told of it with its action alone, so it has a key of its own to be sent in full by.
+    expect(answer.value().actionKey()).to.equal(answer.value().id());
     // Nobody else's to answer.
     expect(alliances.reply(wei, answer.value(), true)).to.equal(false);
     expect(alliances.reply(wu, answer.value(), true)).to.equal(true);
