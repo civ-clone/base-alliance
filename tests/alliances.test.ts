@@ -278,6 +278,45 @@ describe('alliances', (): void => {
       });
     });
 
+    it('should be no betrayal when the first blow for who called finishes the other', (): void => {
+      const { game, alliances, dependencies, wei, shu, wu } = allies();
+
+      automatic.delete(wu.id());
+      makeAlliance(dependencies, wei, wu);
+      declareWar(dependencies, wei, shu);
+      game.players.unregister(wei);
+      game.rules.process(Defeated, wei, wu);
+      surprise(game, wu, wei);
+      expect(alliances.hasBetrayed(wu)).to.equal(false);
+      expect(alliances.allied(wu, shu)).to.equal(true);
+      startTurn(game, wu);
+      expect(alliances.notes().entries()).to.have.length(0);
+    });
+
+    it('should be a betrayal all the same when somebody else asked for it', (): void => {
+      const { game, alliances, dependencies, wei, shu, wu } = setUp(),
+        term = new EndTreatyTerm(wu, shu, wei, Peace);
+
+      automatic.delete(wu.id());
+      makeAlliance(dependencies, wei, wu);
+      game.rules.register(...(treatyTermRules('test', dependencies) as any[]));
+      declareWar(dependencies, wei, shu);
+      game.rules.process(TermCarriedOut, term, new Deal(shu, wu, term), null);
+      expect(alliances.atWar(wu, wei)).to.equal(true);
+      expect(alliances.hasBetrayed(wu)).to.equal(true);
+    });
+
+    it('should be still whoever started it’s once who called is gone', (): void => {
+      const { game, alliances, dependencies, wei, shu, wu, hebei } = allies();
+
+      makeAlliance(dependencies, wei, hebei);
+      declareWar(dependencies, wei, shu);
+      game.players.unregister(shu);
+      game.rules.process(Defeated, shu, wei);
+      fight(game, wu, wei);
+      expect(alliances.atWar(hebei, wu)).to.equal(false);
+    });
+
     it('should be gone to only while it is on', (): void => {
       const { alliances, dependencies, wei, shu, wu } = allies();
 

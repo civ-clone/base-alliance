@@ -8,7 +8,8 @@ import { defineExtension } from '@civ-clone/core-game/Extension';
  * - `call`: `from` has called on `to`, a person, to join its war with `against`.
  * - `betrayal`: `from` went to war with `to`, its ally.
  * - `refusal`: `to`, a person, turned down an alliance with `from`, or never answered.
- * - `war`: `from` started the war it has with `to`, or `to` joined one that `from` started.
+ * - `war`: `from` started the war it has with `to`, or `to` joined one that `from` started: for `against`, if an ally of
+ *   theirs called them to it.
  */
 export type NoteKind = 'offer' | 'call' | 'betrayal' | 'refusal' | 'war';
 

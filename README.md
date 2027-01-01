@@ -32,7 +32,7 @@ only quietly dropped gives nothing away. Who started it is remembered while it l
 - Nobody comes to the help of an ally who started a war, whoever declares it afterwards.
 - Nor against somebody who joins that war on the other side, called to by an ally or asked to in a deal.
 - A computer player who is an ally of both sides leaves the attacker and fights neither. A person who takes the side that
-  called on them has betrayed nobody.
+  called on them has betrayed nobody, but one who attacks an ally at anybody else's asking has.
 
 **An ally who attacks an ally has betrayed them.** For 30 turns no computer player would be their ally, and those who are
 leave them. The `Betrayed` rule is for a game to add a cost of its own.

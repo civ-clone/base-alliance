@@ -281,7 +281,7 @@ export class Alliances {
       this._callsAgainst(by, victim).forEach((one): void =>
         this.notes().unregister(one)
       );
-      this._remember(victim, by);
+      this._remember(victim, by, call?.from());
 
       if (call !== undefined) {
         this._tell('joined-war', by, call.from(), victim);
@@ -358,7 +358,7 @@ export class Alliances {
 
   /**
    * `by` has ended its alliance with `ally` by attacking it: a betrayal, unless `ally` started a war with another ally of
-   *  `by`'s, who called on them. Then `by` has had to take a side.
+   *  `by`'s, who called on them. Then `by` has had to take a side. Nobody else's asking excuses it, in a deal or not.
    */
   betray(by: Player, ally: Player): void {
     if (this._parting) {
@@ -370,7 +370,7 @@ export class Alliances {
     // The peace beside the alliance may have ended first, and the call been answered by it (`attacked`).
     if (
       this._callsAgainst(by, ally).length > 0 ||
-      this._war(by, ally)?.from() === ally
+      this._war(by, ally)?.against()
     ) {
       this._forgetBetween(by, ally);
       this._tell('ended', by, ally);
@@ -479,7 +479,11 @@ export class Alliances {
     }
   }
 
-  /** A player is out of the game. Whoever betrayed them is still known for it. */
+  /**
+   * A player is out of the game. Whoever betrayed them is still known for it. A call against them stands until whoever
+   *  was called has their next turn: theirs may be the blow that did it, and the treaties it ends are still to come.
+   *  And a war an ally joined at their call goes on without them, started by whoever it was.
+   */
   forget(player: Player): void {
     const notes = this.notes();
 
@@ -488,8 +492,7 @@ export class Alliances {
       .filter(
         (note) =>
           note.from() === player ||
-          (note.kind() !== 'betrayal' &&
-            [note.to(), note.against()].includes(player))
+          (note.kind() !== 'betrayal' && note.to() === player)
       )
       .forEach((note): void => notes.unregister(note));
   }
@@ -538,7 +541,7 @@ export class Alliances {
     this.leave(player, enemy);
     // Any they had before, since made up, was another one.
     this._forgetWar(player, enemy);
-    this._remember(enemy, player);
+    this._remember(enemy, player, ally);
     this._joining = true;
 
     try {
@@ -589,10 +592,14 @@ export class Alliances {
       );
   }
 
-  private _remember(by: Player, victim: Player): void {
+  private _remember(
+    by: Player,
+    victim: Player,
+    calledBy: Player | null = null
+  ): void {
     if (this._war(by, victim) === undefined) {
       this.notes().register(
-        new AllianceNote('war', by, victim, this._game.turn.value())
+        new AllianceNote('war', by, victim, this._game.turn.value(), calledBy)
       );
     }
   }

@@ -102,7 +102,7 @@ export declare class Alliances {
   join(player: Player, ally: Player): boolean;
   /**
    * `by` has ended its alliance with `ally` by attacking it: a betrayal, unless `ally` started a war with another ally of
-   *  `by`'s, who called on them. Then `by` has had to take a side.
+   *  `by`'s, who called on them. Then `by` has had to take a side. Nobody else's asking excuses it, in a deal or not.
    */
   betray(by: Player, ally: Player): void;
   /**
@@ -112,7 +112,11 @@ export declare class Alliances {
   tidy(player: Player): void;
   /** A computer player's turn: it asks for an alliance it wants, and leaves one it no longer does. */
   manage(player: Player): void;
-  /** A player is out of the game. Whoever betrayed them is still known for it. */
+  /**
+   * A player is out of the game. Whoever betrayed them is still known for it. A call against them stands until whoever
+   *  was called has their next turn: theirs may be the blow that did it, and the treaties it ends are still to come.
+   *  And a war an ally joined at their call goes on without them, started by whoever it was.
+   */
   forget(player: Player): void;
   private _make;
   private _call;
