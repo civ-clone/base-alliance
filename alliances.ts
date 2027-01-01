@@ -84,6 +84,8 @@ export class Alliances {
   // True while an alliance ends by agreement, and while an ally is joining a war: neither is an attack.
   private _parting = false;
   private _joining = false;
+  // Who is ending a treaty just now because a deal with somebody else says to, and with whom that deal is.
+  private _deal: { by: Player; asker: Player } | null = null;
 
   constructor(
     game: Game,
@@ -258,8 +260,8 @@ export class Alliances {
    *  `by`'s ally too, when it leaves that alliance and fights neither. A person is called on (`join`).
    *
    * Who started the war is remembered for as long as it lasts, so the same war told of again, by a declaration after
-   *  the blow or by whoever was struck first, does nothing more. Nor does one against a player who started a war
-   *  that is still on, by somebody at peace with whoever they started it with: they have brought that on themselves.
+   *  the blow or by whoever was struck first, does nothing more. Nor is anyone called out against a player who joins a
+   *  war on the other side from whoever started it, asked to by an ally's call or in a deal.
    */
   attacked(by: Player, victim: Player): void {
     if (
@@ -272,8 +274,18 @@ export class Alliances {
       return;
     }
 
-    if (this._startedOne(victim, by)) {
+    // Called on, and gone to war without waiting to be asked how.
+    const [call] = this._callsAgainst(by, victim);
+
+    if (call !== undefined || this._askedAgainst(by, victim)) {
+      this._callsAgainst(by, victim).forEach((one): void =>
+        this.notes().unregister(one)
+      );
       this._remember(victim, by);
+
+      if (call !== undefined) {
+        this._tell('joined-war', by, call.from(), victim);
+      }
 
       return;
     }
@@ -298,15 +310,22 @@ export class Alliances {
       });
   }
 
-  /** `by` has broken a peace with `victim` by attacking it. Any war they had before that peace was another one. */
+  /** `by` has broken a treaty with `victim` by attacking it. Any war they had before that was another one. */
   brokePeace(by: Player, victim: Player): void {
-    const before = this._war(by, victim);
-
-    if (!this._joining && before !== undefined) {
-      this.notes().unregister(before);
+    if (!this._joining) {
+      this._forgetWar(by, victim);
     }
 
     this.attacked(by, victim);
+  }
+
+  /** Until `dealEnds`, a treaty `by` ends is one that a deal with `asker` says to. */
+  dealBegins(by: Player, asker: Player): void {
+    this._deal = { by, asker };
+  }
+
+  dealEnds(): void {
+    this._deal = null;
   }
 
   /** The two have fought, `by` attacking: where no treaty stood between them, that is how a war is seen to start. */
@@ -316,24 +335,48 @@ export class Alliances {
     }
   }
 
-  /** `player` answers its ally `ally`'s call to war. Whether there was one, and it went. */
+  /** `player` answers its ally `ally`'s call to war. Whether there was one, for a war still on, and it went. */
   join(player: Player, ally: Player): boolean {
     const calls = this.notes()
       .of('call')
       .filter((call) => call.from() === ally && call.to() === player);
 
-    calls.forEach((call): void => this._join(player, ally, call.against()!));
+    return (
+      calls.filter((call): boolean => {
+        if (!this._isOn(call)) {
+          this.notes().unregister(call);
 
-    return calls.length > 0;
+          return false;
+        }
+
+        this._join(player, ally, call.against()!);
+
+        return true;
+      }).length > 0
+    );
   }
 
-  /** `by` has ended its alliance with `ally` by attacking it. */
+  /**
+   * `by` has ended its alliance with `ally` by attacking it: a betrayal, unless `ally` started a war with another ally of
+   *  `by`'s, who called on them. Then `by` has had to take a side.
+   */
   betray(by: Player, ally: Player): void {
     if (this._parting) {
       return;
     }
 
     const notes = this.notes();
+
+    // The peace beside the alliance may have ended first, and the call been answered by it (`attacked`).
+    if (
+      this._callsAgainst(by, ally).length > 0 ||
+      this._war(by, ally)?.from() === ally
+    ) {
+      this._forgetBetween(by, ally);
+      this._tell('ended', by, ally);
+
+      return;
+    }
 
     this._forgetBetween(by, ally);
     notes.register(
@@ -387,16 +430,10 @@ export class Alliances {
         ) {
           notes.unregister(note);
         } else if (note.kind() === 'call' && note.to() === player) {
-          const ally = note.from(),
-            over =
-              !this.allied(player, ally) ||
-              this.atWar(player, note.against()!) ||
-              !this.atWar(ally, note.against()!);
-
-          if (over) {
+          if (!this._isOn(note)) {
             notes.unregister(note);
           } else if (old(note, waits)) {
-            this.leave(ally, player);
+            this.leave(note.from(), player);
           }
         }
       });
@@ -459,6 +496,7 @@ export class Alliances {
 
   private _make(player: Player, other: Player): void {
     makeAlliance(this._dependencies, player, other);
+    this._forgetWar(player, other);
     this._mean(player, other);
     this._forgetBetween(player, other);
     this._tell('made', player, other);
@@ -498,6 +536,8 @@ export class Alliances {
 
     // An alliance with the enemy is left first: a side is taken, and nobody is betrayed.
     this.leave(player, enemy);
+    // Any they had before, since made up, was another one.
+    this._forgetWar(player, enemy);
     this._remember(enemy, player);
     this._joining = true;
 
@@ -557,17 +597,39 @@ export class Alliances {
     }
   }
 
-  // Whether `player` started a war that is still on, with somebody `not` isn't at war with.
-  private _startedOne(player: Player, not: Player): boolean {
+  private _forgetWar(player: Player, other: Player): void {
+    const war = this._war(player, other);
+
+    if (war !== undefined) {
+      this.notes().unregister(war);
+    }
+  }
+
+  // Whether the war `player` is called to is still there to go to.
+  private _isOn(call: AllianceNote): boolean {
+    const against = call.against()!;
+
+    return (
+      this._plays(against) &&
+      this.allied(call.to(), call.from()) &&
+      this.atWar(call.from(), against) &&
+      !this.atWar(call.to(), against)
+    );
+  }
+
+  private _callsAgainst(player: Player, enemy: Player): AllianceNote[] {
     return this.notes()
-      .of('war')
-      .some(
-        (war) =>
-          war.from() === player &&
-          war.to() !== not &&
-          this.atWar(player, war.to()) &&
-          !this.atWar(not, war.to())
-      );
+      .of('call')
+      .filter((call) => call.to() === player && call.against() === enemy);
+  }
+
+  // Whether `player` is ending its treaty with `enemy` for somebody `enemy` started a war with.
+  private _askedAgainst(player: Player, enemy: Player): boolean {
+    return (
+      this._deal?.by === player &&
+      this.atWar(this._deal.asker, enemy) &&
+      this._war(this._deal.asker, enemy)?.from() === enemy
+    );
   }
 
   private _offer(from: Player, to: Player): AllianceNote | undefined {

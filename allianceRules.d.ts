@@ -5,6 +5,8 @@ export declare const allianceRuleIds: (id: string) => {
   attack: string;
   betrayal: string;
   captured: string;
+  deal: string;
+  dealOver: string;
   forget: string;
   fought: string;
   talk: string;

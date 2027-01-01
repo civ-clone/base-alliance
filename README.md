@@ -30,8 +30,9 @@ a surprise attack ends a peace, and, between players with no treaty, at the firs
 only quietly dropped gives nothing away. Who started it is remembered while it lasts:
 
 - Nobody comes to the help of an ally who started a war, whoever declares it afterwards.
-- Nor against somebody who joins in on the side of whoever that ally attacked.
-- One who is an ally of both sides leaves the attacker and fights neither.
+- Nor against somebody who joins that war on the other side, called to by an ally or asked to in a deal.
+- A computer player who is an ally of both sides leaves the attacker and fights neither. A person who takes the side that
+  called on them has betrayed nobody.
 
 **An ally who attacks an ally has betrayed them.** For 30 turns no computer player would be their ally, and those who are
 leave them. The `Betrayed` rule is for a game to add a cost of its own.

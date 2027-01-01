@@ -35,11 +35,13 @@
     "ts:compile": "tsc --build tsconfig.json"
   },
   "dependencies": {
+    "@civ-clone/base-deal-term-end-treaty": "^0.1.0",
     "@civ-clone/base-diplomacy": "^0.1.18",
     "@civ-clone/base-diplomacy-declaration-alliance": "^0.1.0",
     "@civ-clone/base-diplomacy-declaration-peace": "^0.1.0",
     "@civ-clone/core-city": "^0.1.31",
     "@civ-clone/core-data-object": "^0.1.20",
+    "@civ-clone/core-deal": "^0.1.2",
     "@civ-clone/core-diplomacy": "^0.1.11",
     "@civ-clone/core-game": "^0.1.20",
     "@civ-clone/core-player": "^0.1.10",

@@ -8,12 +8,16 @@ import DeclaredWar from '@civ-clone/base-diplomacy/Rules/DeclaredWar';
 import Defeated from '@civ-clone/core-player/Rules/Defeated';
 import Effect from '@civ-clone/core-rule/Effect';
 import Expired from '@civ-clone/core-diplomacy/Rules/Declaration/Expired';
+import { EndTreatyTerm } from '@civ-clone/base-deal-term-end-treaty/EndTreatyTerm';
 import High from '@civ-clone/core-rule/Priorities/High';
+import Low from '@civ-clone/core-rule/Priorities/Low';
 import MayNegotiate from '@civ-clone/library-diplomacy/Rules/Player/MayNegotiate';
 import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import Player from '@civ-clone/core-player/Player';
 import Rule from '@civ-clone/core-rule/Rule';
 import ShamPeace from '@civ-clone/library-diplomacy/Declarations/ShamPeace';
+import { Term } from '@civ-clone/core-deal/Term';
+import TermCarriedOut from '@civ-clone/core-deal/Rules/TermCarriedOut';
 import { TreatyLevel } from '@civ-clone/base-diplomacy/lib/treatyLevel';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -26,6 +30,8 @@ export const allianceRuleIds = (id: string) => ({
   attack: `${id}:diplomacy/expired/allies`,
   betrayal: `${id}:diplomacy/expired/betrayal`,
   captured: `${id}:city/captured/allies`,
+  deal: `${id}:term/carried-out/end-treaty-begins`,
+  dealOver: `${id}:term/carried-out/end-treaty-ends`,
   forget: `${id}:player/defeated/alliances`,
   fought: `${id}:unit/defeated/allies`,
   talk: `${id}:player/may-negotiate/allies`,
@@ -90,9 +96,32 @@ export const allianceRules = (alliances: Alliances, id: string): Rule[] => {
           broken: TreatyLevel
         ): boolean => broken < TreatyLevel.Peace
       ),
-      new Effect((by: Player, against: Player): void =>
-        alliances.attacked(by, against)
+      new Effect(
+        (
+          by: Player,
+          against: Player,
+          forced: boolean,
+          broken: TreatyLevel
+        ): void =>
+          broken === TreatyLevel.Ceasefire
+            ? alliances.brokePeace(by, against)
+            : alliances.attacked(by, against)
       )
+    ),
+    // A deal by which a player ends its peace with somebody, as one asked to join a war does.
+    new TermCarriedOut(
+      ids.deal,
+      new High(),
+      new Criterion((term: Term): boolean => term instanceof EndTreatyTerm),
+      new Effect((term: Term): void =>
+        alliances.dealBegins(term.from(), term.to())
+      )
+    ),
+    new TermCarriedOut(
+      ids.dealOver,
+      new Low(),
+      new Criterion((term: Term): boolean => term instanceof EndTreatyTerm),
+      new Effect((): void => alliances.dealEnds())
     ),
     new UnitDefeated(
       ids.fought,
@@ -107,6 +136,11 @@ export const allianceRules = (alliances: Alliances, id: string): Rule[] => {
     ),
     new Captured(
       ids.captured,
+      // By an army: one that changes sides of itself says why.
+      new Criterion(
+        (city: City, by: Player, from: Player, cause: unknown): boolean =>
+          cause === null || cause === undefined
+      ),
       new Effect((city: City, by: Player, from: Player): void =>
         alliances.fought(by, from)
       )

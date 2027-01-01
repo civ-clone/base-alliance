@@ -5,6 +5,11 @@ import {
   makePeace,
 } from '@civ-clone/base-diplomacy/lib/declareWar';
 import setUp, { automatic, powers, reload } from './lib/setUp';
+import Captured from '@civ-clone/core-city/Rules/Captured';
+import Deal from '@civ-clone/core-deal/Deal';
+import EndTreatyTerm from '@civ-clone/base-deal-term-end-treaty/EndTreatyTerm';
+import TermCarriedOut from '@civ-clone/core-deal/Rules/TermCarriedOut';
+import treatyTermRules from '@civ-clone/base-diplomacy/lib/rules/terms';
 import Effect from '@civ-clone/core-rule/Effect';
 import Game from '@civ-clone/core-game/Game';
 import MayNegotiate from '@civ-clone/library-diplomacy/Rules/Player/MayNegotiate';
@@ -203,15 +208,98 @@ describe('alliances', (): void => {
 
     it('should not bring allies in against who joins it on the other side', (): void => {
       const { game, alliances, dependencies, told, wei, shu, wu, hebei } =
-        allies();
+          allies(),
+        term = new EndTreatyTerm(hebei, wei, shu, Peace);
 
+      game.rules.register(...(treatyTermRules('test', dependencies) as any[]));
       declareWar(dependencies, shu, wei);
-      // As a deal to join a war carries it out.
-      surprise(game, hebei, shu);
+      game.rules.process(
+        TermCarriedOut,
+        term,
+        new Deal(wei, hebei, term),
+        null
+      );
+      expect(alliances.atWar(hebei, shu)).to.equal(true);
       fight(game, hebei, shu);
       fight(game, shu, hebei);
       expect(told).to.deep.equal([]);
       expect(alliances.atWar(wu, hebei)).to.equal(false);
+    });
+
+    it('should be each war’s own, whatever else whoever is attacked has started', (): void => {
+      const { game, alliances, dependencies, wei, shu, wu, hebei } = allies();
+
+      declareWar(dependencies, shu, wei);
+      surprise(game, hebei, shu);
+      expect(alliances.atWar(wu, hebei), 'not asked to').to.equal(true);
+      makePeace(dependencies, shu, wei);
+      surprise(game, wei, shu);
+      expect(alliances.atWar(wu, wei)).to.equal(true);
+    });
+
+    it('should put right who started it for an ally who joins one after making peace', (): void => {
+      const { alliances, dependencies, wei, shu, wu, hebei } = allies();
+
+      declareWar(dependencies, wu, wei);
+      makePeace(dependencies, wei, wu);
+      declareWar(dependencies, wei, shu);
+
+      const [war] = alliances
+        .notes()
+        .of('war')
+        .filter((note) => [note.from(), note.to()].includes(wu));
+
+      expect(war.from() === wei).to.equal(true);
+      declareWar(dependencies, hebei, wu);
+      expect(alliances.atWar(shu, hebei)).to.equal(true);
+    });
+
+    it('should make no traitor of a person who takes the side that called', (): void => {
+      [declareWar, null].forEach((declared): void => {
+        const { game, alliances, dependencies, told, wei, shu, wu, hebei } =
+          allies();
+
+        automatic.delete(wu.id());
+        makeAlliance(dependencies, wei, wu);
+        makeAlliance(dependencies, wei, hebei);
+        declareWar(dependencies, wei, shu);
+
+        if (declared) {
+          declared(dependencies, wu, wei);
+        } else {
+          surprise(game, wu, wei);
+        }
+
+        expect(alliances.hasBetrayed(wu)).to.equal(false);
+        expect(alliances.allied(wu, shu)).to.equal(true);
+        expect(alliances.atWar(hebei, wu)).to.equal(false);
+        expect(told).to.include('joined-war Wu Shu Wei');
+        expect(told).to.not.include('betrayed Wu Wei');
+      });
+    });
+
+    it('should be gone to only while it is on', (): void => {
+      const { alliances, dependencies, wei, shu, wu } = allies();
+
+      automatic.delete(wu.id());
+      declareWar(dependencies, wei, shu);
+      makePeace(dependencies, wei, shu);
+      expect(alliances.join(wu, shu)).to.equal(false);
+      expect(alliances.atWar(wu, wei)).to.equal(false);
+    });
+
+    it('should start with a city taken, but not with one that changes sides of itself', (): void => {
+      [null, 'a revolt'].forEach((cause): void => {
+        const { game, alliances, wei, shu, wu } = allies();
+
+        pretend(game, wei, shu);
+        game.interactions
+          .getByPlayers(wei, shu)
+          .filter((one) => one instanceof Peace)
+          .forEach((one) => (one as Peace).expire());
+        game.rules.process(Captured as any, {}, wei, shu, cause);
+        expect(alliances.atWar(wu, wei)).to.equal(cause === null);
+      });
     });
 
     it('should see an ally of both sides out of it, declared or not', (): void => {

@@ -49,6 +49,7 @@ export declare class Alliances {
   private _dependencies;
   private _parting;
   private _joining;
+  private _deal;
   constructor(
     game: Game,
     dependencies: Dependencies,
@@ -86,17 +87,23 @@ export declare class Alliances {
    *  `by`'s ally too, when it leaves that alliance and fights neither. A person is called on (`join`).
    *
    * Who started the war is remembered for as long as it lasts, so the same war told of again, by a declaration after
-   *  the blow or by whoever was struck first, does nothing more. Nor does one against a player who started a war
-   *  that is still on, by somebody at peace with whoever they started it with: they have brought that on themselves.
+   *  the blow or by whoever was struck first, does nothing more. Nor is anyone called out against a player who joins a
+   *  war on the other side from whoever started it, asked to by an ally's call or in a deal.
    */
   attacked(by: Player, victim: Player): void;
-  /** `by` has broken a peace with `victim` by attacking it. Any war they had before that peace was another one. */
+  /** `by` has broken a treaty with `victim` by attacking it. Any war they had before that was another one. */
   brokePeace(by: Player, victim: Player): void;
+  /** Until `dealEnds`, a treaty `by` ends is one that a deal with `asker` says to. */
+  dealBegins(by: Player, asker: Player): void;
+  dealEnds(): void;
   /** The two have fought, `by` attacking: where no treaty stood between them, that is how a war is seen to start. */
   fought(by: Player, victim: Player): void;
-  /** `player` answers its ally `ally`'s call to war. Whether there was one, and it went. */
+  /** `player` answers its ally `ally`'s call to war. Whether there was one, for a war still on, and it went. */
   join(player: Player, ally: Player): boolean;
-  /** `by` has ended its alliance with `ally` by attacking it. */
+  /**
+   * `by` has ended its alliance with `ally` by attacking it: a betrayal, unless `ally` started a war with another ally of
+   *  `by`'s, who called on them. Then `by` has had to take a side.
+   */
   betray(by: Player, ally: Player): void;
   /**
    * What `player`'s turn starts with: what has gone unanswered too long, or is long past, is dropped. An ally whose
@@ -115,7 +122,10 @@ export declare class Alliances {
   private _mean;
   private _war;
   private _remember;
-  private _startedOne;
+  private _forgetWar;
+  private _isOn;
+  private _callsAgainst;
+  private _askedAgainst;
   private _offer;
   private _forgetBetween;
   private _automatic;
