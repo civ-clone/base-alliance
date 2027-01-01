@@ -1,6 +1,7 @@
 import {
   AllianceNote,
   AllianceNoteRegistry,
+  NoteKind,
   allianceNotes,
 } from './AllianceNote';
 import {
@@ -10,6 +11,7 @@ import {
   makeAlliance,
 } from '@civ-clone/base-diplomacy/lib/declareWar';
 import { atWar, haveMet, power } from '@civ-clone/base-diplomacy/lib/standing';
+import { sneakAttack } from '@civ-clone/base-diplomacy/lib/shamPeace';
 import { Betrayed } from './Rules';
 import Declaration from '@civ-clone/core-diplomacy/Declaration';
 import Dependencies from '@civ-clone/base-diplomacy/lib/Dependencies';
@@ -40,6 +42,8 @@ export type AllianceNumbers = {
   offered: number;
   /** For how many turns a person who wouldn't have an alliance isn't asked for it again by the same player. */
   refused: number;
+  /** For how many turns after a war a computer player wouldn't ally with whoever it was with. */
+  estranged: number;
   /** How many turns a person has to answer an ally's call, before the ally takes it that they won't. */
   waits: number;
 };
@@ -56,6 +60,7 @@ export const NUMBERS: AllianceNumbers = {
   remembered: 30,
   offered: 5,
   refused: 15,
+  estranged: 10,
   waits: 3,
 };
 
@@ -118,6 +123,11 @@ export class Alliances {
     return atWar(this._dependencies, player, other);
   }
 
+  /** Whether `player` has quietly dropped its peace with `other`, who doesn't know until the first blow. */
+  hidesWar(player: Player, other: Player): boolean {
+    return sneakAttack(this._dependencies, player, other) !== null;
+  }
+
   /** Whether `player` and `other` could ally: they have met, aren't at war, and aren't allies already. */
   canAlly(player: Player, other: Player): boolean {
     return (
@@ -132,8 +142,8 @@ export class Alliances {
 
   /**
    * Whether a computer player would be `other`'s ally, or stay it: when the two have a common enemy, or there is
-   *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, neither has as
-   *  many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
+   *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, the two haven't
+   *  just been at war, neither has as many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
    */
   wouldAlly(player: Player, other: Player): boolean {
     const { most, share, shareToStay, threat, threatToStay } = this.numbers,
@@ -150,6 +160,7 @@ export class Alliances {
 
     return (
       !this.hasBetrayed(other) &&
+      (already || !this._estranged(player, other)) &&
       allies(player, other) < most &&
       allies(other, player) < most &&
       ours + theirs <= total * (already ? shareToStay : share) &&
@@ -178,6 +189,11 @@ export class Alliances {
    *  with `answer`, or `null` when it can't be asked. Two people who have asked each other have made one.
    */
   propose(by: Player, to: Player): 'made' | 'refused' | 'asked' | null {
+    // To say it can't be asked would give a quietly dropped peace away.
+    if (this.hidesWar(to, by)) {
+      return 'refused';
+    }
+
     if (!this.canAlly(by, to)) {
       return null;
     }
@@ -237,6 +253,64 @@ export class Alliances {
     return true;
   }
 
+  /** Everyone `player` has met who could have allies. */
+  known(player: Player): Player[] {
+    return this._others(player).filter(
+      (other) => this._may(other) && haveMet(this._dependencies, player, other)
+    );
+  }
+
+  /** Whether `player` has asked `other`, a person, for an alliance, and has had no answer yet. */
+  hasAsked(player: Player, other: Player): boolean {
+    const offer = this._offer(player, other);
+
+    return offer !== undefined && this._stands(offer);
+  }
+
+  /** What `player` has to answer: alliances offered and calls to war, those that still stand. */
+  toAnswer(player: Player): AllianceNote[] {
+    return [
+      ...this.notes()
+        .of('call')
+        .filter((call) => call.to() === player && this._isOn(call)),
+      ...this.notes()
+        .of('offer')
+        .filter((offer) => offer.to() === player && this._stands(offer)),
+    ];
+  }
+
+  /** How many more of its player's turns there are to answer `note` in, this one included. */
+  turnsToAnswer(note: AllianceNote): number {
+    const { offered, waits } = this.numbers;
+
+    return Math.max(
+      1,
+      note.turn() +
+        (note.kind() === 'call' ? waits : offered) -
+        this._game.turn.value()
+    );
+  }
+
+  /**
+   * `player`'s answer to `note`: an alliance is made or turned down, and a call to war is gone to, or refused, which ends
+   *  the alliance there and then. Whether it was theirs to answer.
+   */
+  reply(player: Player, note: AllianceNote, accept: boolean): boolean {
+    if (!this.toAnswer(player).includes(note)) {
+      return false;
+    }
+
+    if (note.kind() === 'offer') {
+      this.answer(player, note.from(), accept);
+    } else if (accept) {
+      this._join(player, note.from(), note.against()!);
+    } else {
+      this.leave(player, note.from());
+    }
+
+    return true;
+  }
+
   /** `player` ends its alliance with `other`, openly: they stay at peace, and nobody holds it against them. */
   leave(player: Player, other: Player): void {
     if (!this.allied(player, other)) {
@@ -264,6 +338,10 @@ export class Alliances {
    *  war on the other side from whoever started it, asked to by an ally's call or in a deal.
    */
   attacked(by: Player, victim: Player): void {
+    [this._offer(by, victim), this._offer(victim, by)].forEach(
+      (offer): void => void (offer && this.notes().unregister(offer))
+    );
+
     if (
       this._joining ||
       // Whoever it finished off is out of the game before the battle that did it is told of: there is no war to join.
@@ -400,10 +478,22 @@ export class Alliances {
     this.alliesOf(player).forEach((ally): void => this._mean(player, ally));
 
     const turn = this._game.turn.value(),
-      { offered, refused, remembered, waits } = this.numbers,
+      { estranged, offered, refused, remembered, waits } = this.numbers,
       notes = this.notes(),
       old = (note: AllianceNote, turns: number): boolean =>
         turn - note.turn() >= turns;
+
+    this._others(player)
+      .filter((other) => this._may(other) && this.atWar(player, other))
+      .forEach((foe): void => {
+        const known = this._foes(player, foe);
+
+        if (known === undefined) {
+          notes.register(new AllianceNote('foes', player, foe, turn));
+        } else {
+          known.renew(turn);
+        }
+      });
 
     notes
       .entries()
@@ -423,6 +513,7 @@ export class Alliances {
           (note.kind() === 'betrayal' &&
             note.from() === player &&
             old(note, remembered)) ||
+          (note.kind() === 'foes' && old(note, estranged)) ||
           (note.kind() === 'war' &&
             (!this._plays(note.from()) ||
               !this._plays(note.to()) ||
@@ -583,12 +674,34 @@ export class Alliances {
   }
 
   private _war(player: Player, other: Player): AllianceNote | undefined {
+    return this._between('war', player, other);
+  }
+
+  private _foes(player: Player, other: Player): AllianceNote | undefined {
+    return this._between('foes', player, other);
+  }
+
+  // Whether the two were at war too lately to be allies now. Not asked of a person, who may forgive whom they like.
+  private _estranged(player: Player, other: Player): boolean {
+    const foes = this._foes(player, other);
+
+    return (
+      foes !== undefined &&
+      this._game.turn.value() - foes.turn() < this.numbers.estranged
+    );
+  }
+
+  private _between(
+    kind: NoteKind,
+    player: Player,
+    other: Player
+  ): AllianceNote | undefined {
     return this.notes()
-      .of('war')
+      .of(kind)
       .find(
-        (war) =>
-          [war.from(), war.to()].includes(player) &&
-          [war.from(), war.to()].includes(other)
+        (note) =>
+          [note.from(), note.to()].includes(player) &&
+          [note.from(), note.to()].includes(other)
       );
   }
 

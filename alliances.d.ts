@@ -1,4 +1,4 @@
-import { AllianceNoteRegistry } from './AllianceNote';
+import { AllianceNote, AllianceNoteRegistry } from './AllianceNote';
 import Dependencies from '@civ-clone/base-diplomacy/lib/Dependencies';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
@@ -21,6 +21,8 @@ export type AllianceNumbers = {
   offered: number;
   /** For how many turns a person who wouldn't have an alliance isn't asked for it again by the same player. */
   refused: number;
+  /** For how many turns after a war a computer player wouldn't ally with whoever it was with. */
+  estranged: number;
   /** How many turns a person has to answer an ally's call, before the ally takes it that they won't. */
   waits: number;
 };
@@ -60,12 +62,14 @@ export declare class Alliances {
   alliesOf(player: Player): Player[];
   /** Whether the two are at war: declared, or met and with no treaty. */
   atWar(player: Player, other: Player): boolean;
+  /** Whether `player` has quietly dropped its peace with `other`, who doesn't know until the first blow. */
+  hidesWar(player: Player, other: Player): boolean;
   /** Whether `player` and `other` could ally: they have met, aren't at war, and aren't allies already. */
   canAlly(player: Player, other: Player): boolean;
   /**
    * Whether a computer player would be `other`'s ally, or stay it: when the two have a common enemy, or there is
-   *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, neither has as
-   *  many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
+   *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, the two haven't
+   *  just been at war, neither has as many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
    */
   wouldAlly(player: Player, other: Player): boolean;
   /** Whether `player` has gone to war with an ally, and it is still remembered. */
@@ -80,6 +84,19 @@ export declare class Alliances {
    *  what it asked for doesn't have it.
    */
   answer(player: Player, from: Player, accept: boolean): boolean;
+  /** Everyone `player` has met who could have allies. */
+  known(player: Player): Player[];
+  /** Whether `player` has asked `other`, a person, for an alliance, and has had no answer yet. */
+  hasAsked(player: Player, other: Player): boolean;
+  /** What `player` has to answer: alliances offered and calls to war, those that still stand. */
+  toAnswer(player: Player): AllianceNote[];
+  /** How many more of its player's turns there are to answer `note` in, this one included. */
+  turnsToAnswer(note: AllianceNote): number;
+  /**
+   * `player`'s answer to `note`: an alliance is made or turned down, and a call to war is gone to, or refused, which ends
+   *  the alliance there and then. Whether it was theirs to answer.
+   */
+  reply(player: Player, note: AllianceNote, accept: boolean): boolean;
   /** `player` ends its alliance with `other`, openly: they stay at peace, and nobody holds it against them. */
   leave(player: Player, other: Player): void;
   /**
@@ -125,6 +142,9 @@ export declare class Alliances {
   private _refused;
   private _mean;
   private _war;
+  private _foes;
+  private _estranged;
+  private _between;
   private _remember;
   private _forgetWar;
   private _isOn;

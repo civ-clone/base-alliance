@@ -13,7 +13,15 @@ class AllianceNote extends DataObject_1.default {
         this._to = to;
         this._turn = turn;
         this._against = against;
-        this.addKey('kind', 'from', 'to', 'against', 'turn');
+        // What a page is told of it: who by name alone, as it may know no more of them.
+        this.addKey('kind', 'fromCivilization', 'againstCivilization');
+    }
+    /**
+     * What it is to a page that is told of it with the action that answers it: itself. An action's value is otherwise taken
+     *  for something the page has been sent already, and sent as no more than its id, and this is sent nowhere else.
+     */
+    actionKey() {
+        return this.id();
     }
     kind() {
         return this._kind;
@@ -27,9 +35,22 @@ class AllianceNote extends DataObject_1.default {
     against() {
         return this._against;
     }
+    /** Who it is from, and whom it is against, each by civilization. */
+    fromCivilization() {
+        return (0, DataObject_1.typeNameOf)(this._from.civilization().sourceClass());
+    }
+    againstCivilization() {
+        return this._against === null
+            ? null
+            : (0, DataObject_1.typeNameOf)(this._against.civilization().sourceClass());
+    }
     /** The turn it was made. */
     turn() {
         return this._turn;
+    }
+    /** What it tells of is so still. */
+    renew(turn) {
+        this._turn = turn;
     }
 }
 exports.AllianceNote = AllianceNote;

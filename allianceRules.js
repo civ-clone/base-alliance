@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.allianceRules = exports.allianceRuleIds = void 0;
+const PlayerActions_1 = require("./PlayerActions");
+const Action_1 = require("@civ-clone/core-player/Rules/Action");
 const Alliance_1 = require("@civ-clone/base-diplomacy-declaration-alliance/Alliance");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
@@ -21,6 +23,7 @@ const Defeated_2 = require("@civ-clone/core-unit/Rules/Defeated");
 const shamPeace_1 = require("@civ-clone/base-diplomacy/lib/shamPeace");
 /** The ids of the rules `allianceRules` makes. */
 const allianceRuleIds = (id) => ({
+    actions: `${id}:player/action/alliances`,
     attack: `${id}:diplomacy/expired/allies`,
     betrayal: `${id}:diplomacy/expired/betrayal`,
     captured: `${id}:city/captured/allies`,
@@ -85,6 +88,20 @@ const allianceRules = (alliances, id) => {
                 alliances.manage(player);
             }
         })),
+        // What a person may do: a computer player's are seen to as its turn starts.
+        new Action_1.default(ids.actions, new Criterion_1.default((player) => (automatic === null || automatic === void 0 ? void 0 : automatic(player)) !== true), new Effect_1.default((player) => [
+            ...alliances
+                .toAnswer(player)
+                .map((note) => new PlayerActions_1.AnswerAlliance(player, note)),
+            ...(alliances
+                .known(player)
+                .some((other) => alliances.canAlly(player, other))
+                ? [new PlayerActions_1.ProposeAlliance(player)]
+                : []),
+            ...(alliances.alliesOf(player).length > 0
+                ? [new PlayerActions_1.LeaveAlliance(player)]
+                : []),
+        ])),
         new Defeated_1.default(ids.forget, new Effect_1.default((player) => alliances.forget(player))),
     ];
 };

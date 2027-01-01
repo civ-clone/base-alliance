@@ -1,4 +1,4 @@
-import DataObject from '@civ-clone/core-data-object/DataObject';
+import DataObject, { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import EntityRegistry from '@civ-clone/core-registry/EntityRegistry';
 import Player from '@civ-clone/core-player/Player';
 import { defineExtension } from '@civ-clone/core-game/Extension';
@@ -10,8 +10,15 @@ import { defineExtension } from '@civ-clone/core-game/Extension';
  * - `refusal`: `to`, a person, turned down an alliance with `from`, or never answered.
  * - `war`: `from` started the war it has with `to`, or `to` joined one that `from` started: for `against`, if an ally of
  *   theirs called them to it.
+ * - `foes`: the two are at war, or were as late as its turn.
  */
-export type NoteKind = 'offer' | 'call' | 'betrayal' | 'refusal' | 'war';
+export type NoteKind =
+  | 'offer'
+  | 'call'
+  | 'betrayal'
+  | 'refusal'
+  | 'war'
+  | 'foes';
 
 /** Something between two players that an alliance leaves to be answered, or remembered. */
 export class AllianceNote extends DataObject {
@@ -36,7 +43,16 @@ export class AllianceNote extends DataObject {
     this._turn = turn;
     this._against = against;
 
-    this.addKey('kind', 'from', 'to', 'against', 'turn');
+    // What a page is told of it: who by name alone, as it may know no more of them.
+    this.addKey('kind', 'fromCivilization', 'againstCivilization');
+  }
+
+  /**
+   * What it is to a page that is told of it with the action that answers it: itself. An action's value is otherwise taken
+   *  for something the page has been sent already, and sent as no more than its id, and this is sent nowhere else.
+   */
+  actionKey(): string {
+    return this.id();
   }
 
   kind(): NoteKind {
@@ -55,9 +71,25 @@ export class AllianceNote extends DataObject {
     return this._against;
   }
 
+  /** Who it is from, and whom it is against, each by civilization. */
+  fromCivilization(): string {
+    return typeNameOf(this._from.civilization().sourceClass());
+  }
+
+  againstCivilization(): string | null {
+    return this._against === null
+      ? null
+      : typeNameOf(this._against.civilization().sourceClass());
+  }
+
   /** The turn it was made. */
   turn(): number {
     return this._turn;
+  }
+
+  /** What it tells of is so still. */
+  renew(turn: number): void {
+    this._turn = turn;
   }
 }
 

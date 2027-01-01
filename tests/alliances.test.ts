@@ -1,4 +1,5 @@
-import { Betrayed } from '..';
+import { AnswerAlliance, Betrayed, allianceReport } from '..';
+import PlayerActionRule from '@civ-clone/core-player/Rules/Action';
 import {
   declareWar,
   makeAlliance,
@@ -81,6 +82,29 @@ describe('alliances', (): void => {
     powers.set(shu.id(), 60);
     powers.set(hebei.id(), 20);
     expect(alliances.wouldAlly(shu, wu)).to.equal(false);
+  });
+
+  it('should not be made with whoever a computer player has just been at war with', (): void => {
+    const { game, alliances, dependencies, wei, shu, wu } = setUp(),
+      later = (turns: number): void =>
+        void Array.from({ length: turns }, () => game.turn.increment());
+
+    powers.set(wei.id(), 30);
+    declareWar(dependencies, shu, wu);
+    alliances.tidy(shu);
+    // From when it ended, and not from when it began.
+    later(20);
+    alliances.tidy(shu);
+    makePeace(dependencies, shu, wu);
+    expect(alliances.canAlly(shu, wu)).to.equal(true);
+    later(9);
+    alliances.tidy(shu);
+    expect(alliances.wouldAlly(shu, wu)).to.equal(false);
+    expect(alliances.wouldAlly(wu, shu)).to.equal(false);
+    later(1);
+    expect(alliances.wouldAlly(shu, wu)).to.equal(true);
+    alliances.tidy(wu);
+    expect(alliances.notes().of('foes')).to.have.length(0);
   });
 
   it('should end when what made it is gone, leaving a peace and no grudge', (): void => {
@@ -565,5 +589,143 @@ describe('alliances', (): void => {
       [, , wu3, hebei3] = again.game.players.entries();
 
     expect(again.alliances.allied(wu3, hebei3)).to.equal(true);
+  });
+});
+
+describe('what a person is offered', (): void => {
+  const actions = (game: Game, player: Player) =>
+      game.rules.process(PlayerActionRule, player).flat(),
+    names = (game: Game, player: Player): string[] =>
+      actions(game, player).map((action) => action.constructor.name),
+    told = (
+      alliances: Parameters<typeof allianceReport>[0],
+      player: Player,
+      civilization: string
+    ) =>
+      allianceReport(alliances, player).find(
+        (power) => power.civilization === civilization
+      )!;
+
+  it('should let a person ask, and say who would have it', (): void => {
+    const { game, alliances, wei, shu, wu } = setUp();
+
+    expect(names(game, wu)).to.deep.equal([]);
+    automatic.delete(wu.id());
+    expect(names(game, wu)).to.deep.equal(['ProposeAlliance']);
+    expect(told(alliances, wu, 'Shu')).to.deep.include({
+      relation: 'peace',
+      canAsk: true,
+      willing: false,
+    });
+
+    powers.set(wei.id(), 30);
+    expect(told(alliances, wu, 'Shu').willing).to.equal(true);
+
+    alliances.propose(wu, shu);
+    expect(told(alliances, wu, 'Shu')).to.deep.include({
+      relation: 'ally',
+      canAsk: false,
+      willing: null,
+    });
+    expect(told(alliances, wei, 'Shu').allies).to.deep.equal(['Wu']);
+    expect(names(game, wu)).to.deep.equal(['ProposeAlliance', 'LeaveAlliance']);
+  });
+
+  it('should say nothing of whom they haven’t met, nor of a peace quietly dropped', (): void => {
+    const { game, alliances, dependencies, wei, shu, wu, hebei } = setUp();
+
+    automatic.delete(wu.id());
+    makeAlliance(dependencies, shu, hebei);
+    expect(told(alliances, wu, 'Shu').allies).to.deep.equal(['Hebei']);
+    game.interactions
+      .entries()
+      .filter(
+        (one) => one.players().includes(wu) && one.players().includes(hebei)
+      )
+      .forEach((one) => game.interactions.unregister(one));
+    expect(told(alliances, wu, 'Shu').allies).to.deep.equal([]);
+
+    const before = told(alliances, wu, 'Wei');
+
+    pretend(game, wei, wu);
+    dropShamPeace(dependencies, wei, () => 0, 1);
+    expect(alliances.atWar(wei, wu)).to.equal(true);
+    expect(before).to.deep.include({ relation: 'peace', canAsk: true });
+    expect(told(alliances, wu, 'Wei')).to.deep.equal(before);
+    expect(alliances.propose(wu, wei)).to.equal('refused');
+  });
+
+  it('should have no offer outlast a war', (): void => {
+    const { alliances, dependencies, shu, wu } = setUp();
+
+    automatic.clear();
+    alliances.propose(shu, wu);
+    expect(alliances.hasAsked(shu, wu)).to.equal(true);
+    declareWar(dependencies, wu, shu);
+    makePeace(dependencies, wu, shu);
+    expect(alliances.hasAsked(shu, wu)).to.equal(false);
+    expect(alliances.toAnswer(wu)).to.have.length(0);
+  });
+
+  it('should have them answer an offer', (): void => {
+    const { game, alliances, wei, shu, wu } = setUp();
+
+    powers.set(wei.id(), 30);
+    automatic.delete(wu.id());
+    alliances.propose(shu, wu);
+
+    const [answer] = actions(game, wu);
+
+    expect(answer instanceof AnswerAlliance).to.equal(true);
+    expect(told(alliances, wu, 'Shu').notes).to.deep.equal([
+      { id: answer.value().id(), kind: 'offer', against: null, turns: 5 },
+    ]);
+    // A page is told of it with its action alone, so it has a key of its own to be sent in full by, and names who it's from.
+    expect(answer.value().actionKey()).to.equal(answer.value().id());
+    expect(
+      answer.value().toPlainObject().objects[answer.value().id()]
+    ).to.include({
+      kind: 'offer',
+      fromCivilization: 'Shu',
+      againstCivilization: null,
+    });
+    // Nobody else's to answer.
+    expect(alliances.reply(wei, answer.value(), true)).to.equal(false);
+    expect(alliances.reply(wu, answer.value(), true)).to.equal(true);
+    expect(alliances.allied(shu, wu)).to.equal(true);
+    expect(alliances.reply(wu, answer.value(), true)).to.equal(false);
+  });
+
+  it('should have them answer a call, and lose the ally at once by refusing', (): void => {
+    [true, false].forEach((accept): void => {
+      const { game, alliances, dependencies, wei, shu, wu } = setUp();
+
+      automatic.delete(wu.id());
+      makeAlliance(dependencies, shu, wu);
+      declareWar(dependencies, wei, shu, true);
+
+      const [answer] = actions(game, wu);
+
+      expect(told(alliances, wu, 'Shu').notes).to.deep.equal([
+        { id: answer.value().id(), kind: 'call', against: 'Wei', turns: 3 },
+      ]);
+      expect(alliances.reply(wu, answer.value(), accept)).to.equal(true);
+      expect(alliances.allied(shu, wu)).to.equal(accept);
+      expect(alliances.atWar(wu, wei)).to.equal(accept);
+      expect(alliances.hasBetrayed(wu)).to.equal(false);
+      expect(told(alliances, wu, 'Shu').notes).to.deep.equal([]);
+    });
+  });
+
+  it('should have one person wait for another’s answer', (): void => {
+    const { alliances, shu, wu } = setUp();
+
+    automatic.clear();
+    alliances.propose(shu, wu);
+    expect(told(alliances, shu, 'Wu')).to.deep.include({
+      asked: true,
+      canAsk: false,
+      willing: null,
+    });
   });
 });
