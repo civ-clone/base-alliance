@@ -70,6 +70,11 @@ export type AllianceOptions = {
   automatic?: (player: Player) => boolean;
   /** Who may have allies at all: not barbarians, say. Everyone, if not given. */
   mayAlly?: (player: Player) => boolean;
+  /**
+   * Whether a computer player would hear of an alliance with `other` at all, whatever it would gain: for a story in which
+   *  somebody has to be won over first. Anyone, if not given.
+   */
+  willing?: (player: Player, other: Player) => boolean;
   /** How strong a player is: every unit's attack and defence, if not given. */
   power?: (player: Player) => number;
 };
@@ -144,6 +149,7 @@ export class Alliances {
    * Whether a computer player would be `other`'s ally, or stay it: when the two have a common enemy, or there is
    *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, the two haven't
    *  just been at war, neither has as many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
+   *  Nor would it if the game says it isn't `willing`.
    */
   wouldAlly(player: Player, other: Player): boolean {
     const { most, share, shareToStay, threat, threatToStay } = this.numbers,
@@ -159,6 +165,7 @@ export class Alliances {
       [ours, theirs] = [player, other].map((one) => strengths.get(one) ?? 0);
 
     return (
+      (this.options.willing?.(player, other) ?? true) &&
       !this.hasBetrayed(other) &&
       (already || !this._estranged(player, other)) &&
       allies(player, other) < most &&
@@ -586,6 +593,27 @@ export class Alliances {
           (note.kind() !== 'betrayal' && note.to() === player)
       )
       .forEach((note): void => notes.unregister(note));
+  }
+
+  /**
+   * Makes the two allies as things stand, whatever either would say: for what a story brings about. Whether they are now:
+   *  not if they couldn't ally (`canAlly`).
+   */
+  bind(player: Player, other: Player): boolean {
+    if (this.canAlly(player, other)) {
+      this._make(player, other);
+    }
+
+    return this.allied(player, other);
+  }
+
+  /** `player` joins the war its ally `ally` has with `enemy`, called on or not. Whether it is at war with them now. */
+  joinWar(player: Player, ally: Player, enemy: Player): boolean {
+    if (this.allied(player, ally) && this.atWar(ally, enemy)) {
+      this._join(player, ally, enemy);
+    }
+
+    return this.atWar(player, enemy);
   }
 
   private _make(player: Player, other: Player): void {

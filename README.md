@@ -19,6 +19,9 @@ game.classes.register(AllianceNote);
 game.rules.register(...allianceRules(alliances, 'three-kingdoms'));
 ```
 
+For a story, `willing` says whether a computer player would hear of an alliance with somebody at all, `bind` makes
+one whatever either would say, and `joinWar` brings an ally into a war that is already on.
+
 Every number is in `NUMBERS`, and `numbers` changes any of them. They are first guesses. Each rule has an id
 (`allianceRuleIds`), to disable or replace it by.
 
