@@ -116,6 +116,30 @@ describe('alliances', (): void => {
     expect(alliances.hasBetrayed(wu)).to.equal(false);
   });
 
+  it('should have who started a war, and whoever joins it, answer to the other side’s allies', (): void => {
+    const { alliances, dependencies, wei, shu, wu, hebei } = setUp();
+
+    alliances.bind(shu, wu);
+    alliances.bind(wei, hebei);
+    // Hebei has nothing against Wu until it joins in.
+    declareWar(dependencies, shu, wei);
+    expect(alliances.atWar(hebei, shu)).to.equal(true);
+    expect(alliances.atWar(hebei, wu)).to.equal(false);
+    expect(alliances.joinWar(wu, shu, wei)).to.equal(true);
+    expect(alliances.atWar(hebei, wu)).to.equal(true);
+  });
+
+  it('should bring nobody into a war with somebody they never met, or who is gone', (): void => {
+    const { game, alliances, dependencies, told, wei, shu, wu } = setUp();
+
+    declareWar(dependencies, wei, shu);
+    alliances.bind(shu, wu);
+    told.length = 0;
+    game.players.unregister(wei);
+    alliances.joinWar(wu, shu, wei);
+    expect(told).to.eql([]);
+  });
+
   it('should not be made with whoever a computer player has just been at war with', (): void => {
     const { game, alliances, dependencies, wei, shu, wu } = setUp(),
       later = (turns: number): void =>

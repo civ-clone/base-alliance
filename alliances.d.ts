@@ -143,10 +143,15 @@ export declare class Alliances {
   forget(player: Player): void;
   /**
    * Makes the two allies as things stand, whatever either would say: for what a story brings about. Whether they are now:
-   *  not if they couldn't ally (`canAlly`).
+   *  not if they couldn't ally (`canAlly`). It is an alliance like any other after that: a computer player leaves one it
+   *  wouldn't have made (`wouldAlly`), in its own time, unless `numbers.leaves` is 0.
    */
   bind(player: Player, other: Player): boolean;
-  /** `player` joins the war its ally `ally` has with `enemy`, called on or not. Whether it is at war with them now. */
+  /**
+   * `player` joins the war its ally `ally` has with `enemy`, called on or not. Whether it is at war with them now: not if
+   *  it has never met them. Where `ally` started that war, `player` is taking part in an attack, and whoever is allied
+   *  with `enemy` comes to its defence.
+   */
   joinWar(player: Player, ally: Player, enemy: Player): boolean;
   private _make;
   private _call;

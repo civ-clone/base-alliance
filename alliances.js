@@ -411,18 +411,39 @@ class Alliances {
     }
     /**
      * Makes the two allies as things stand, whatever either would say: for what a story brings about. Whether they are now:
-     *  not if they couldn't ally (`canAlly`).
+     *  not if they couldn't ally (`canAlly`). It is an alliance like any other after that: a computer player leaves one it
+     *  wouldn't have made (`wouldAlly`), in its own time, unless `numbers.leaves` is 0.
      */
     bind(player, other) {
-        if (this.canAlly(player, other)) {
+        if (this._plays(player) &&
+            this._plays(other) &&
+            this.canAlly(player, other)) {
             this._make(player, other);
         }
         return this.allied(player, other);
     }
-    /** `player` joins the war its ally `ally` has with `enemy`, called on or not. Whether it is at war with them now. */
+    /**
+     * `player` joins the war its ally `ally` has with `enemy`, called on or not. Whether it is at war with them now: not if
+     *  it has never met them. Where `ally` started that war, `player` is taking part in an attack, and whoever is allied
+     *  with `enemy` comes to its defence.
+     */
     joinWar(player, ally, enemy) {
-        if (this.allied(player, ally) && this.atWar(ally, enemy)) {
-            this._join(player, ally, enemy);
+        var _a;
+        if (this._plays(enemy) &&
+            this.allied(player, ally) &&
+            this.atWar(ally, enemy) &&
+            (0, standing_1.haveMet)(this._dependencies, player, enemy) &&
+            !this.atWar(player, enemy)) {
+            if (((_a = this._war(ally, enemy)) === null || _a === void 0 ? void 0 : _a.from()) === ally) {
+                this.leave(player, enemy);
+                this._forgetWar(player, enemy);
+                (0, declareWar_1.declareWar)(this._dependencies, player, enemy, true);
+                this.attacked(player, enemy);
+                this._tell('joined-war', player, ally, enemy);
+            }
+            else {
+                this._join(player, ally, enemy);
+            }
         }
         return this.atWar(player, enemy);
     }
