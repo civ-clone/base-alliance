@@ -73,12 +73,15 @@ class Alliances {
      * Whether a computer player would be `other`'s ally, or stay it: when the two have a common enemy, or there is
      *  somebody a good deal stronger than either, and as long as `other` hasn't lately betrayed anyone, the two haven't
      *  just been at war, neither has as many allies as it would want, and the two together wouldn't be too strong for anyone to stand up to.
+     *  Nor would it if the game says it isn't `willing`.
      */
     wouldAlly(player, other) {
+        var _a, _b, _c;
         const { most, share, shareToStay, threat, threatToStay } = this.numbers, already = this.allied(player, other), allies = (one, not) => this.alliesOf(one).filter((ally) => ally !== not).length, strengths = new Map([player, ...this._others(player)]
             .filter((one) => this._may(one))
             .map((one) => [one, this._power(one)])), total = [...strengths.values()].reduce((sum, one) => sum + one, 0), [ours, theirs] = [player, other].map((one) => { var _a; return (_a = strengths.get(one)) !== null && _a !== void 0 ? _a : 0; });
-        return (!this.hasBetrayed(other) &&
+        return (((_c = (_b = (_a = this.options).willing) === null || _b === void 0 ? void 0 : _b.call(_a, player, other)) !== null && _c !== void 0 ? _c : true) &&
+            !this.hasBetrayed(other) &&
             (already || !this._estranged(player, other)) &&
             allies(player, other) < most &&
             allies(other, player) < most &&
@@ -405,6 +408,44 @@ class Alliances {
             .filter((note) => note.from() === player ||
             (note.kind() !== 'betrayal' && note.to() === player))
             .forEach((note) => notes.unregister(note));
+    }
+    /**
+     * Makes the two allies as things stand, whatever either would say: for what a story brings about. Whether they are now:
+     *  not if they couldn't ally (`canAlly`). It is an alliance like any other after that: a computer player leaves one it
+     *  wouldn't have made (`wouldAlly`), in its own time, unless `numbers.leaves` is 0.
+     */
+    bind(player, other) {
+        if (this._plays(player) &&
+            this._plays(other) &&
+            this.canAlly(player, other)) {
+            this._make(player, other);
+        }
+        return this.allied(player, other);
+    }
+    /**
+     * `player` joins the war its ally `ally` has with `enemy`, called on or not. Whether it is at war with them now: not if
+     *  it has never met them. Where `ally` started that war, `player` is taking part in an attack, and whoever is allied
+     *  with `enemy` comes to its defence.
+     */
+    joinWar(player, ally, enemy) {
+        var _a;
+        if (this._plays(enemy) &&
+            this.allied(player, ally) &&
+            this.atWar(ally, enemy) &&
+            (0, standing_1.haveMet)(this._dependencies, player, enemy) &&
+            !this.atWar(player, enemy)) {
+            if (((_a = this._war(ally, enemy)) === null || _a === void 0 ? void 0 : _a.from()) === ally) {
+                this.leave(player, enemy);
+                this._forgetWar(player, enemy);
+                (0, declareWar_1.declareWar)(this._dependencies, player, enemy, true);
+                this.attacked(player, enemy);
+                this._tell('joined-war', player, ally, enemy);
+            }
+            else {
+                this._join(player, ally, enemy);
+            }
+        }
+        return this.atWar(player, enemy);
     }
     _make(player, other) {
         (0, declareWar_1.makeAlliance)(this._dependencies, player, other);

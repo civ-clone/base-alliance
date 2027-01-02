@@ -1,4 +1,4 @@
-import { AnswerAlliance, Betrayed, allianceReport } from '..';
+import { Alliances, AnswerAlliance, Betrayed, allianceReport } from '..';
 import PlayerActionRule from '@civ-clone/core-player/Rules/Action';
 import {
   declareWar,
@@ -82,6 +82,62 @@ describe('alliances', (): void => {
     powers.set(shu.id(), 60);
     powers.set(hebei.id(), 20);
     expect(alliances.wouldAlly(shu, wu)).to.equal(false);
+  });
+
+  it('should be made by nobody who isn’t willing, until the game itself binds them', (): void => {
+    const { alliances, dependencies, told, wei, shu, wu } = setUp(),
+      willing = new Alliances((alliances as any)._game, dependencies, {
+        ...alliances.options,
+        willing: (player, other) => player !== wu || other !== shu,
+      });
+
+    declareWar(dependencies, wei, shu);
+    declareWar(dependencies, wei, wu);
+    expect(alliances.propose(wei, shu)).to.equal(null);
+    expect(willing.propose(shu, wu)).to.equal('refused');
+    expect(willing.propose(wu, shu), 'the other way').to.equal('made');
+    willing.leave(wu, shu);
+    told.length = 0;
+    expect(willing.bind(shu, wu)).to.equal(true);
+    expect(told).to.eql(['made Shu Wu']);
+    expect(willing.bind(wei, shu), 'at war').to.equal(false);
+  });
+
+  it('should bring an ally into a war already on when the game says so, and nobody else', (): void => {
+    const { alliances, dependencies, told, wei, shu, wu, hebei } = setUp();
+
+    declareWar(dependencies, wei, shu);
+    alliances.bind(shu, wu);
+    expect(alliances.joinWar(hebei, shu, wei), 'no ally').to.equal(false);
+    expect(alliances.joinWar(wu, shu, hebei), 'no war').to.equal(false);
+    told.length = 0;
+    expect(alliances.joinWar(wu, shu, wei)).to.equal(true);
+    expect(told).to.eql(['joined-war Wu Shu Wei']);
+    expect(alliances.hasBetrayed(wu)).to.equal(false);
+  });
+
+  it('should have who started a war, and whoever joins it, answer to the other side’s allies', (): void => {
+    const { alliances, dependencies, wei, shu, wu, hebei } = setUp();
+
+    alliances.bind(shu, wu);
+    alliances.bind(wei, hebei);
+    // Hebei has nothing against Wu until it joins in.
+    declareWar(dependencies, shu, wei);
+    expect(alliances.atWar(hebei, shu)).to.equal(true);
+    expect(alliances.atWar(hebei, wu)).to.equal(false);
+    expect(alliances.joinWar(wu, shu, wei)).to.equal(true);
+    expect(alliances.atWar(hebei, wu)).to.equal(true);
+  });
+
+  it('should bring nobody into a war with somebody they never met, or who is gone', (): void => {
+    const { game, alliances, dependencies, told, wei, shu, wu } = setUp();
+
+    declareWar(dependencies, wei, shu);
+    alliances.bind(shu, wu);
+    told.length = 0;
+    game.players.unregister(wei);
+    alliances.joinWar(wu, shu, wei);
+    expect(told).to.eql([]);
   });
 
   it('should not be made with whoever a computer player has just been at war with', (): void => {
